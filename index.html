@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shivik — Gudur Water Supply · Execution Dashboards</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --surface:#fff; --plane:#f1f5f9; --line:#dfe7f0; --hair:#edf2f7;
+    --ink:#10233f; --ink-2:#53647a; --muted:#8492a6;
+    --blue:#2563eb; --blue-2:#1d4ed8; --blue-t:#eaf1ff; --blue-line:#bfd2ff;
+    --green:#0e9f6e; --green-t:#e7f8f1;
+    --amber:#e79a0b; --amber-t:#fff5df;
+    --red:#e34c4c;   --red-t:#fff0ef;
+    --slate:#94a3b3; --slate-t:#f0f2f5;
+    /* ordered lifecycle ramp — one hue, light→dark. Never used for identity. */
+    --p0:#c9ced8; --p1:#86b6ef; --p2:#5598e7; --p3:#2a78d6; --p4:#184f95;
+    --shadow:0 1px 2px rgba(15,35,65,.04),0 6px 18px rgba(15,35,65,.045);
+    --shadow-l:0 18px 45px rgba(15,35,65,.13);
+    --sans:system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:
+       radial-gradient(circle at 84% -8%,rgba(37,99,235,.10),transparent 28rem),
+       linear-gradient(180deg,#f7faff 0,#f1f5f9 38rem);color:var(--ink);font-size:13.5px;line-height:1.5;
+       -webkit-font-smoothing:antialiased;display:flex}
+  ::selection{background:var(--blue-t)}
+  button{font:inherit}
+
+  /* ---------------- sidebar ---------------- */
+  .side{width:258px;flex:none;background:linear-gradient(180deg,#151a22 0%,#1c232d 58%,#12171e 100%);border-right:1px solid rgba(255,255,255,.06);
+        height:100vh;position:sticky;top:0;display:flex;flex-direction:column;z-index:40}
+  .brand{display:flex;align-items:center;gap:11px;padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
+  .brand .mk{width:38px;height:38px;flex:none;border-radius:12px;background:linear-gradient(145deg,#60a5fa,#2563eb 55%,#1d4ed8);color:#fff;
+             display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 10px 26px rgba(37,99,235,.38)}
+  .brand b{display:block;font-size:14px;letter-spacing:.17em;line-height:1.2}
+  .brand span{display:block;font-size:9px;color:#91a9c9;letter-spacing:.11em;margin-top:3px}
+  .proj{margin:14px 12px 4px;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.035)}
+  .proj .e{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#79aef7;font-weight:750}
+  .proj b{display:block;font-size:13px;margin-top:6px;line-height:1.4;color:#fff}
+  .proj span{display:block;font-size:11px;color:#9fb1c9;margin-top:4px}
+  .nav{flex:1;overflow-y:auto;padding:12px 10px}
+  .navlbl{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#6f87a8;font-weight:750;padding:12px 10px 7px}
+  .nv{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;font-size:13px;font-weight:600;
+      color:#aebdd1;padding:10px 11px;border-radius:10px;cursor:pointer;text-align:left;margin-bottom:4px;transition:.18s ease}
+  .nv:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateX(2px)}
+  .nv.on{background:linear-gradient(90deg,rgba(255,255,255,.11),rgba(255,255,255,.055));color:#fff;box-shadow:inset 3px 0 #8fa3bc}
+  .nv .ic{width:18px;text-align:center;font-size:13px;flex:none}
+  .nv .cnt{margin-left:auto;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.08);color:#cbd7e7;
+           border-radius:99px;padding:1px 7px;font-variant-numeric:tabular-nums}
+  .nv.on .cnt{background:#fff;color:var(--blue)}
+  .who{border-top:1px solid rgba(255,255,255,.08);padding:14px 18px;display:flex;align-items:center;gap:10px;color:#fff}
+  .who .av{width:32px;height:32px;flex:none;border-radius:10px;background:linear-gradient(145deg,#dbeafe,#93c5fd);color:#174ea6;
+           display:grid;place-items:center;font-size:11px;font-weight:700}
+  .who b{display:block;font-size:12.5px;line-height:1.25}
+  .who span{display:block;font-size:10.5px;color:#8fa4bf}
+
+  /* ---------------- topbar ---------------- */
+  main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .top{position:sticky;top:0;z-index:30;background:rgba(248,251,255,.82);
+       -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+       border-bottom:1px solid rgba(203,214,228,.75);padding:13px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .top h1{font-size:16.5px;font-weight:680;letter-spacing:-.01em;white-space:nowrap}
+  .top .lede{font-size:12.5px;color:var(--muted);border-left:1px solid var(--line);padding-left:12px}
+  .top .rt{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .fld{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.9);
+       border-radius:11px;padding:7px 11px;font-size:12.5px;color:var(--ink-2);box-shadow:var(--shadow);transition:.18s}
+  .fld:focus-within{border-color:var(--blue-line);box-shadow:0 0 0 4px rgba(37,99,235,.09),var(--shadow)}
+  .fld input{border:0;outline:0;background:transparent;font:inherit;font-size:12.5px;width:190px}
+  .fld .k{color:var(--muted)}
+  .stamp{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .stamp i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+
+  .wrap{padding:24px 28px 54px;max-width:1660px;width:100%;margin:0 auto}
+  .view{display:none} .view.on{display:block;animation:viewIn .28s ease both}
+  @keyframes viewIn{from{transform:translateY(5px)}to{transform:none}}
+
+  .sec{display:flex;align-items:center;gap:10px;margin:28px 0 13px}
+  .sec h2{font-size:12px;font-weight:760;letter-spacing:.07em;text-transform:uppercase;color:#263f61}
+  .sec span{font-size:12px;color:var(--muted)}
+  .sec::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* ---------------- grid + cards ---------------- */
+  .g{display:grid;gap:14px;margin-bottom:14px;align-items:start}
+  .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .g31{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .g21,.g12,.g31{align-items:stretch}
+  .g21>.card,.g12>.card,.g31>.card{height:100%;display:flex;flex-direction:column}
+  .g21>.card>.fn,.g12>.card>.fn,.g31>.card>.fn{margin-top:auto}
+
+  .card{background:rgba(255,255,255,.94);border:1px solid rgba(215,225,236,.92);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .card .hd{display:flex;align-items:center;gap:9px;padding:14px 17px;border-bottom:1px solid var(--hair);flex-wrap:wrap;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(250,252,255,.86))}
+  .card .hd h3{font-size:13.5px;font-weight:650}
+  .card .hd .s{font-size:11.5px;color:var(--muted)}
+  .card .hd .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .bd{padding:14px 16px} .bd.t{padding:6px 16px 12px} .bd.z{padding:0}
+  .plot{position:relative;height:240px} .plot.s{height:190px} .plot.l{height:290px}
+  .fn{padding:10px 16px;border-top:1px solid var(--hair);font-size:11.5px;color:var(--muted)}
+
+  /* in-widget period control — no global period filter */
+  .segc{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--plane)}
+  .segc button{border:0;background:transparent;font-size:11.5px;font-weight:600;color:var(--ink-2);
+               padding:4px 10px;cursor:pointer}
+  .segc button+button{border-left:1px solid var(--line)}
+  .segc button.on{background:var(--surface);color:var(--blue);box-shadow:var(--shadow)}
+
+  .clk{cursor:pointer;transition:border-color .18s, box-shadow .18s, background .18s,transform .18s}
+  .clk:hover{border-color:var(--blue-line);box-shadow:var(--shadow-l);transform:translateY(-2px)}
+  .lnk{color:var(--blue);cursor:pointer;font-weight:600;border:0;background:0;padding:0}
+  .lnk:hover{text-decoration:underline}
+
+  /* KPI */
+  .kpi{padding:15px 16px;position:relative;min-height:116px}
+  .kpi::before{content:"";position:absolute;left:15px;right:15px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#8392a6,#b4becb);opacity:.72}
+  .kpi .l{font-size:11.5px;color:var(--ink-2);font-weight:550}
+  .kpi .v{font-size:28px;font-weight:740;letter-spacing:-.035em;margin-top:8px;line-height:1.12}
+  .kpi .v small{font-size:13px;font-weight:600;color:var(--ink-2);letter-spacing:0}
+  .kpi .f{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ok{color:var(--green)} .wr{color:#a5700a} .bd2{color:var(--red)} .bl{color:var(--blue)}
+
+  /* pills */
+  .p{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2.5px 8px;
+     border-radius:6px;white-space:nowrap;line-height:1.5}
+  .p::before{content:"";width:6px;height:6px;border-radius:50%;flex:none}
+  .p-g{background:var(--green-t);color:#0a7a45} .p-g::before{background:var(--green)}
+  .p-a{background:var(--amber-t);color:#8a5c05} .p-a::before{background:var(--amber)}
+  .p-r{background:var(--red-t);color:#a83232}  .p-r::before{background:var(--red)}
+  .p-b{background:var(--blue-t);color:#1c5cab} .p-b::before{background:var(--blue)}
+  .p-s{background:var(--slate-t);color:var(--ink-2)} .p-s::before{background:var(--slate)}
+
+  /* tables */
+  .tw{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650;text-align:left;
+     padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fbfcfd;
+     -webkit-user-select:none;user-select:none}
+  th[data-k]{cursor:pointer}
+  th[data-k]:hover{color:var(--ink)}
+  th .ar{opacity:0;font-size:8px;margin-left:3px}
+  th.srt .ar{opacity:1;color:var(--blue)}
+  td{padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr[data-row]{cursor:pointer}
+  tbody tr[data-row]:hover td{background:var(--blue-t)}
+  tr.warn td{background:#fffaf3}
+  .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .nm b{display:block;font-weight:640;line-height:1.3}
+  .nm span{display:block;font-size:11px;color:var(--muted)}
+  .sm{font-size:11px;color:var(--muted)}
+
+  .mtr{display:flex;align-items:center;gap:7px;min-width:96px}
+  .mtr .t{flex:1;height:5px;border-radius:99px;background:#eef1f5;overflow:hidden;min-width:40px}
+  .mtr .t i{display:block;height:100%;border-radius:99px}
+  .mtr .v{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:32px;text-align:right}
+  .f-g{background:var(--green)} .f-a{background:var(--amber)} .f-r{background:var(--red)}
+  .f-b{background:var(--blue)} .f-s{background:var(--slate)}
+
+  /* ---------------- priority / decision rows ---------------- */
+  .pri{list-style:none}
+  .pri li{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--hair);cursor:pointer}
+  .pri li:last-child{border-bottom:0}
+  .pri li:hover{background:var(--blue-t)}
+  .pri .rk{width:22px;height:22px;flex:none;border-radius:6px;display:grid;place-items:center;
+           font-size:11px;font-weight:700;background:var(--plane);color:var(--ink-2)}
+  .pri li.crit .rk{background:var(--red-t);color:#a83232}
+  .pri .bdy{flex:1;min-width:0}
+  .pri .bdy b{display:block;font-size:13px;font-weight:640;line-height:1.35}
+  .pri .bdy span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .pri .own{flex:none;font-size:11.5px;color:var(--ink-2);min-width:82px}
+  .pri .act{flex:none;display:flex;gap:6px}
+
+  .dec{list-style:none}
+  .dec li{padding:13px 16px;border-bottom:1px solid var(--hair);display:flex;gap:12px;align-items:flex-start}
+  .dec li:last-child{border-bottom:0}
+  .dec .ic{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:13px}
+  .dec .bdy{flex:1;min-width:0}
+  .dec .bdy b{display:block;font-size:13px;font-weight:640;line-height:1.35}
+  .dec .bdy span{display:block;font-size:11.5px;color:var(--ink-2);margin-top:3px}
+  .dec .bdy .imp{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+  .dec .act{flex:none;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .i-r{background:var(--red-t);color:var(--red)} .i-a{background:var(--amber-t);color:#8a5c05}
+  .i-b{background:var(--blue-t);color:var(--blue)} .i-g{background:var(--green-t);color:#0a7a45}
+
+  /* gantt */
+  .gantt{font-size:12px}
+  .grow{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;gap:10px;padding:4px 0}
+  .grow .gl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);cursor:pointer}
+  .grow .gl b{font-weight:600;color:var(--ink)}
+  .gtrack{position:relative;height:22px;background:linear-gradient(90deg,var(--hair) 1px,transparent 1px);
+          background-size:calc(100%/12) 100%;border-radius:5px}
+  .gbar{position:absolute;top:4px;height:14px;border-radius:4px;background:var(--blue);display:flex;align-items:center;
+        padding:0 6px;color:#fff;font-size:9.5px;font-weight:700;overflow:hidden;cursor:pointer}
+  .gbar.crit{background:var(--red)} .gbar.soon{background:var(--slate)}
+  .gbase{position:absolute;top:19px;height:3px;border-radius:2px;background:#d4dae2}
+  .ghead{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;padding-bottom:6px;
+         border-bottom:1px solid var(--hair);margin-bottom:6px}
+  .gwk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:9.5px;color:var(--muted);
+       text-align:center;font-weight:650}
+  .gnow{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);z-index:2}
+
+  /* heat / planner */
+  .lawrap{overflow-x:auto}
+  .la{display:grid;gap:3px;font-size:11.5px;min-width:480px}
+  .la .hd2{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;
+           font-weight:650;padding-bottom:2px}
+  .la .rl{font-size:12px;color:var(--ink-2);padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .la .c{height:26px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:700;
+         background:#f1f3f6;color:#aab2bd}
+  .la .c.w{background:var(--blue-t);color:#1c5cab;cursor:pointer}
+  .la .c.h{background:#bcd8fa;color:#12508f;cursor:pointer}
+  .la .c.x{background:var(--red-t);color:#a83232;box-shadow:inset 0 0 0 1px #f2cccb;cursor:pointer}
+
+  /* kanban */
+  .kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .kcol{background:var(--plane);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:70px}
+  .kcol h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;
+           margin-bottom:9px;display:flex;align-items:center;gap:6px}
+  .kcol h4 i{margin-left:auto;font-style:normal;background:#fff;border:1px solid var(--line);border-radius:99px;
+             padding:0 6px;font-size:10px;color:var(--ink-2)}
+  .kc{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px;
+      box-shadow:var(--shadow);cursor:pointer}
+  .kc:hover{border-color:var(--blue-line)}
+  .kc:last-child{margin-bottom:0}
+  .kc b{display:block;font-size:12px;font-weight:640;line-height:1.35}
+  .kc .m{font-size:11px;color:var(--muted);margin-top:3px}
+  .kc .ft{display:flex;align-items:center;gap:6px;margin-top:7px}
+
+  /* approval flow */
+  .flow{display:flex;padding:16px 8px 8px}
+  .st{flex:1;text-align:center;position:relative;cursor:pointer}
+  .st::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:2px;background:var(--line)}
+  .st:first-child::before{display:none}
+  .st.done::before{background:var(--green)}
+  .st .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:#fff;
+         border:2px solid var(--line);font-size:12px;font-weight:700;color:var(--ink-2);position:relative;z-index:1}
+  .st.done .n{border-color:var(--green);background:var(--green-t);color:#0a7a45}
+  .st.now .n{border-color:var(--blue);background:var(--blue);color:#fff}
+  .st b{display:block;font-size:11.5px;margin-top:7px;font-weight:640}
+  .st small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+
+  /* timeline */
+  .tl{list-style:none;padding:4px 0}
+  .tl li{display:flex;gap:11px;padding:9px 0;position:relative}
+  .tl li::before{content:"";position:absolute;left:11px;top:28px;bottom:-9px;width:2px;background:var(--hair)}
+  .tl li:last-child::before{display:none}
+  .tl .d{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;
+         background:var(--plane);border:1px solid var(--line);position:relative;z-index:1}
+  .tl .c{flex:1;min-width:0}
+  .tl .c b{font-weight:640}
+  .tl .c span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .tl .w{font-size:11px;color:var(--muted);white-space:nowrap;padding-top:3px}
+
+  /* site engineer console */
+  .now{border:1px solid var(--line);background:linear-gradient(180deg,#fff,#f8fafc 100%);
+       border-radius:11px;padding:16px}
+  .now .e{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--blue);font-weight:700}
+  .now h3{font-size:16px;font-weight:680;margin-top:6px;letter-spacing:-.01em}
+  .now .m{font-size:12px;color:var(--ink-2);margin-top:4px}
+  .now .st2{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}
+  .now .st2 div b{display:block;font-size:19px;font-weight:680;letter-spacing:-.02em}
+  .now .st2 div span{font-size:11px;color:var(--muted)}
+
+  .sub{list-style:none}
+  .sub li{padding:9px 0;border-bottom:1px solid var(--hair);display:flex;gap:10px;align-items:center;font-size:12.5px}
+  .sub li:last-child{border-bottom:0}
+  .sub .b{width:16px;height:16px;flex:none;border-radius:5px;border:1.5px solid var(--line);display:inline-grid;
+          place-items:center;font-size:9px;color:#fff}
+  .sub .b.y{background:var(--green);border-color:var(--green)}
+  .sub li.o .b{border-color:var(--amber);background:var(--amber-t)}
+  .sub li.o{color:#8a5c05;font-weight:600}
+  .sub .r2{margin-left:auto;flex:none}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;
+       padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;box-shadow:var(--shadow);white-space:nowrap}
+  .btn:hover{border-color:#cdd4dd;color:var(--ink)}
+  .btn.pri2{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.pri2:hover{background:var(--blue-2);border-color:var(--blue-2);color:#fff}
+  .btn.sm2{padding:5px 9px;font-size:11.5px}
+  .acts{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(14,20,32,.35);opacity:0;pointer-events:none;transition:opacity .18s;z-index:50}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .dw{position:fixed;top:0;right:0;bottom:0;width:520px;max-width:94vw;background:var(--surface);z-index:60;
+      box-shadow:-8px 0 32px rgba(16,24,40,.16);transform:translateX(100%);transition:transform .2s ease;
+      display:flex;flex-direction:column}
+  .dw.on{transform:none}
+  .dw .dh{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .dw .dh h3{font-size:15px;font-weight:680;flex:1}
+  .dw .x{border:0;background:var(--plane);width:28px;height:28px;border-radius:7px;cursor:pointer;color:var(--ink-2);font-size:14px}
+  .dw .db{flex:1;overflow-y:auto;padding:16px 18px}
+  .dw .df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:12.5px}
+  .kv:last-child{border:0}
+  .kv .k{color:var(--muted)} .kv .v{font-weight:600;text-align:right}
+
+  /* network map */
+  .maphost{position:relative;background:#fbfcfd}
+  .maphost svg{display:block;width:100%;height:auto;--k:1}
+  .seg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:calc(5px * var(--k))}
+  .hit{fill:none;stroke:transparent;stroke-width:calc(20px * var(--k));cursor:pointer;stroke-linecap:round}
+  .s0{stroke:var(--p0)} .s1{stroke:var(--p1)} .s2{stroke:var(--p2)} .s3{stroke:var(--p3)} .s4{stroke:var(--p4)}
+  .sx{stroke:var(--red)}
+  .seg.dim{opacity:.17}
+  .nd{fill:#fff;stroke-width:calc(2px * var(--k))}
+  .n0{stroke:var(--p0)} .n1{stroke:var(--p1)} .n2{stroke:var(--p2)} .n3{stroke:var(--p3)} .n4{stroke:var(--p4)} .nx{stroke:var(--red)}
+  .water{fill:#e8eff7} .river{fill:none;stroke:#dfe9f3;stroke-width:calc(7px * var(--k));stroke-linecap:round}
+  .road{fill:none;stroke:#eaedf1;stroke-width:calc(2.5px * var(--k));stroke-linecap:round}
+  .road.b{stroke:#e4e8ec;stroke-width:calc(5px * var(--k))}
+  .blk{fill:#f2f4f7}
+  .lb,.lt{paint-order:stroke;stroke:#fbfcfd;stroke-width:calc(3px * var(--k));stroke-linejoin:round}
+  .lb{font-size:calc(10px * var(--k));fill:var(--muted)}
+  .lt{font-size:calc(10.5px * var(--k));fill:var(--ink-2);font-weight:650}
+  .stx{cursor:pointer}
+  .stx .rg{fill:none;stroke:var(--hair);stroke-width:calc(3px * var(--k))}
+  .stx .arc{fill:none;stroke-width:calc(3px * var(--k));stroke-linecap:round;
+            transform:rotate(-90deg);transform-box:fill-box;transform-origin:center}
+  .stx .co{fill:#fff;stroke-width:calc(1.5px * var(--k))}
+  .a-g{stroke:var(--green)} .a-a{stroke:var(--amber)} .a-r{stroke:var(--red)}
+  .mlg{padding:11px 16px;border-top:1px solid var(--hair);display:flex;gap:7px;flex-wrap:wrap}
+  .lg{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-2);background:var(--plane);
+      border:1px solid var(--line);border-radius:7px;padding:5px 9px;cursor:pointer}
+  .lg.off{opacity:.4}
+  .lg i{width:14px;height:4px;border-radius:99px;flex:none}
+  .lg b{font-variant-numeric:tabular-nums;color:var(--ink)}
+  .mtip{position:absolute;pointer-events:none;background:#0e1420;color:#fff;border-radius:7px;padding:8px 10px;
+        font-size:11.5px;line-height:1.5;opacity:0;transition:opacity .12s;z-index:5;max-width:240px}
+  .mtip.on{opacity:1}
+  .mtip b{display:block;margin-bottom:2px}
+  .mtip i{font-style:normal;color:#a8b1bf}
+  .mtools{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--hair);flex-wrap:wrap}
+  .mtools select{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--surface);
+                 border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
+
+  .chain{list-style:none}
+  .chain li{display:flex;gap:11px;padding:9px 0;position:relative}
+  .chain li::before{content:"";position:absolute;left:11px;top:30px;bottom:-9px;width:2px;background:var(--line)}
+  .chain li:last-child::before{display:none}
+  .chain li.y::before{background:var(--green)}
+  .chain .i{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;
+            background:#fff;border:2px solid var(--line);color:var(--muted);position:relative;z-index:1}
+  .chain li.y .i{background:var(--green-t);border-color:var(--green);color:#0a7a45}
+  .chain li.now2 .i{background:var(--blue);border-color:var(--blue);color:#fff}
+  .chain li.no .i{background:var(--red-t);border-color:var(--red);color:#a83232}
+  .chain .c{flex:1;min-width:0}
+  .chain .c b{display:block;font-size:12.5px;font-weight:640}
+  .chain .c span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .chain li.w .c b,.chain li.w .c span{opacity:.5}
+
+  /* ---------------- report preview — an actual document, not a placeholder ---------------- */
+  .rptwrap{position:fixed;inset:0;z-index:70;background:rgba(14,20,32,.55);display:none;overflow-y:auto;padding:28px 20px}
+  .rptwrap.on{display:block}
+  .rptbar{max-width:900px;margin:0 auto 14px;display:flex;align-items:center;gap:8px}
+  .rptbar h4{color:#fff;font-size:14px;font-weight:650;flex:1}
+  .paper{max-width:900px;margin:0 auto 40px;background:#fff;border-radius:4px;padding:44px 48px;
+         box-shadow:0 12px 48px rgba(0,0,0,.3);font-size:12px;color:#1a2230}
+  .paper .lh{display:flex;align-items:flex-start;gap:14px;border-bottom:2px solid #1a2230;padding-bottom:14px}
+  .paper .lh .mk{width:34px;height:34px;border-radius:7px;background:#0e1420;color:#fff;display:grid;
+                 place-items:center;font-weight:700;font-size:16px;flex:none}
+  .paper .lh h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .paper .lh .sub{font-size:11.5px;color:#5b6472;margin-top:2px}
+  .paper .lh .rt{margin-left:auto;text-align:right;font-size:11px;color:#5b6472;line-height:1.7}
+  .paper .lh .rt b{color:#1a2230}
+  .paper h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:#5b6472;font-weight:700;
+            margin:24px 0 8px;padding-bottom:5px;border-bottom:1px solid #e2e6ec}
+  .paper table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:2px}
+  .paper th{background:#f4f6f8;color:#4a5462;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+            padding:7px 9px;border:1px solid #e2e6ec;text-align:left;font-weight:700}
+  .paper td{padding:7px 9px;border:1px solid #e2e6ec;vertical-align:top}
+  .paper td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .paper .kvs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+  .paper .kvs div{border:1px solid #e2e6ec;border-radius:5px;padding:9px 11px}
+  .paper .kvs b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em}
+  .paper .kvs span{font-size:10px;color:#5b6472;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .paper .note{font-size:11px;color:#5b6472;margin-top:8px;line-height:1.6}
+  .paper .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:34px}
+  .paper .sig div{border-top:1px solid #1a2230;padding-top:7px;font-size:11px}
+  .paper .sig b{display:block;font-weight:650}
+  .paper .sig span{color:#5b6472;font-size:10.5px}
+  .paper .ft{margin-top:26px;padding-top:10px;border-top:1px solid #e2e6ec;font-size:10px;color:#8590a0;
+             display:flex;justify-content:space-between}
+  .paper .st{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px}
+  .st-r{background:#fceceb;color:#a83232} .st-a{background:#fdf3e1;color:#8a5c05}
+  .st-g{background:#e7f5ee;color:#0a7a45} .st-b{background:#eaf2fd;color:#1c5cab} .st-s{background:#f0f2f5;color:#4b5563}
+  @media print{ .rptbar{display:none} .rptwrap{position:static;background:#fff;padding:0}
+    .paper{box-shadow:none;margin:0;max-width:none} .side,.top,main{display:none} }
+
+  footer{padding:20px 28px 32px;color:var(--muted);font-size:11px;text-align:center}
+
+  /* command-center header */
+  .command-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;gap:28px;overflow:hidden;margin-bottom:22px;padding:25px 27px;border:1px solid #d9e1ea;border-radius:20px;
+    color:var(--ink);background:linear-gradient(118deg,#ffffff 0%,#fafbfd 58%,#f2f5f8 100%);
+    box-shadow:0 14px 38px rgba(15,35,65,.09)}
+  .command-hero::before{content:"";position:absolute;z-index:-1;width:360px;height:360px;right:-130px;top:-240px;
+    border:72px solid rgba(101,116,139,.055);border-radius:50%}
+  .command-hero::after{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:160px;bottom:-235px;
+    border:54px solid rgba(101,116,139,.045);border-radius:50%}
+  .hero-copy{max-width:790px;min-width:0}
+  .hero-eyebrow{display:flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    font-weight:760;color:#607089}
+  .hero-eyebrow i{width:7px;height:7px;border-radius:50%;background:#5f7188;box-shadow:0 0 0 5px rgba(95,113,136,.10)}
+  .command-hero h2{font-size:27px;line-height:1.17;letter-spacing:-.035em;margin-top:10px;font-weight:740}
+  .command-hero p{color:var(--ink-2);font-size:12.5px;margin-top:7px;max-width:660px}
+  .hero-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px}
+  .hero-tags span{font-size:10.5px;font-weight:650;color:#59697d;padding:5px 9px;border:1px solid #dce3eb;
+    background:#f7f9fb;border-radius:99px}
+  .hero-status{display:flex;align-items:center;gap:15px;min-width:238px;max-width:100%;padding:12px 14px;border:1px solid #dce3eb;
+    background:rgba(255,255,255,.78);border-radius:16px}
+  .hero-ring{--progress:41.6%;width:74px;height:74px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(#687b92 var(--progress),#e4e9ef 0);position:relative}
+  .hero-ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+  .hero-ring b{position:relative;z-index:1;font-size:15px;letter-spacing:-.02em}
+  .hero-stat b{display:block;font-size:12px}
+  .hero-stat{min-width:0}
+  .hero-stat span{display:block;font-size:10.5px;color:#7e8da0;margin-top:2px}
+  .hero-stat em{display:block;font-style:normal;color:#a56d12;font-size:10.5px;font-weight:700;margin-top:7px}
+
+  /* financial and look-ahead controls */
+  .fin-kpis{align-items:stretch}
+  .fin-kpi{min-width:0;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fafbfd}
+  .fin-kpi span{display:block;font-size:10.5px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.055em}
+  .fin-kpi b{display:block;margin-top:6px;font-size:20px;line-height:1.15;letter-spacing:-.025em;color:var(--ink)}
+  .fin-kpi b.wr{color:#9a670d}.fin-kpi b.bd2{color:var(--red)}.fin-kpi b.ok{color:var(--green)}
+  .fin-kpi small{display:block;margin-top:5px;font-size:10.5px;color:var(--ink-2)}
+  .fin-kpi-action{position:relative;width:100%;font:inherit;color:inherit;text-align:left;appearance:none;cursor:pointer;padding-right:34px;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease,background .16s ease}
+  .fin-kpi-action::after{content:'›';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;line-height:1;color:#8b98aa;transition:transform .16s ease,color .16s ease}
+  .fin-kpi-action:hover{background:#fff;border-color:#aeb9c8;box-shadow:0 8px 20px rgba(28,43,67,.08);transform:translateY(-1px)}
+  .fin-kpi-action:hover::after{color:var(--ink);transform:translate(2px,-50%)}
+  .fin-kpi-action:focus-visible{outline:3px solid rgba(91,109,133,.22);outline-offset:2px;border-color:#8b99ab}
+  .fin-kpi-action:active{transform:translateY(0);box-shadow:0 3px 10px rgba(28,43,67,.07)}
+  .integrated-fin{border-top:1px solid var(--hair);background:#fbfcfe}
+  .integrated-fin .bd{padding-top:16px;padding-bottom:16px}
+  .la-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hair);background:#fafbfd;flex-wrap:wrap}
+  .cost-meter{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:8px 0}
+  .cost-meter>span{font-size:11.5px;color:var(--ink-2)}
+  .cost-meter .rail{height:7px;border-radius:99px;background:#e9eef4;overflow:hidden}
+  .cost-meter .rail i{display:block;height:100%;border-radius:99px;background:#7d8da2}
+  .cost-meter b{text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums}
+
+  /* denser, clearer data surfaces */
+  tbody tr{transition:background .14s ease}
+  th{background:#f8fafd;color:#74849a}
+  td{padding-top:10px;padding-bottom:10px}
+  .mtr .t{height:6px;background:#e9eef5}
+  .p{border:1px solid rgba(15,35,65,.045)}
+  .btn{border-radius:10px;transition:.16s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,35,65,.09)}
+  .btn.pri2{background:linear-gradient(135deg,var(--blue),#3b82f6);box-shadow:0 7px 16px rgba(37,99,235,.18)}
+  .now{border-radius:16px;box-shadow:var(--shadow)}
+  .dw{border-left:1px solid rgba(255,255,255,.65);box-shadow:-22px 0 55px rgba(15,35,65,.19)}
+  .dw .dh{padding:18px 20px;background:linear-gradient(180deg,#fff,#f8faff)}
+  .scrim{background:rgba(7,18,36,.48);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#c9d4e2;border:2px solid transparent;background-clip:padding-box;border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ================= responsive ================= */
+  /* wide widgets scroll inside their own card — they never push the page sideways */
+  .gwrap{overflow-x:auto}
+  .gantt{min-width:620px}
+  .floww{overflow-x:auto}
+  .flow{min-width:520px}
+  .tw{}
+
+  /* hamburger — hidden on desktop, the only way into the nav on a phone */
+  .burger{display:none;width:36px;height:36px;flex:none;border:1px solid var(--line);background:var(--surface);
+          border-radius:8px;cursor:pointer;color:var(--ink-2);font-size:15px;line-height:1;box-shadow:var(--shadow)}
+  .burger:hover{border-color:#cdd4dd}
+  .navscrim{position:fixed;inset:0;background:rgba(14,20,32,.4);opacity:0;pointer-events:none;
+            transition:opacity .18s;z-index:44}
+  .navscrim.on{opacity:1;pointer-events:auto}
+
+  @media(max-width:1360px){ .g5{grid-template-columns:repeat(3,minmax(0,1fr))} }
+
+  @media(max-width:1440px){
+    .g21,.g12,.g31{grid-template-columns:minmax(0,1fr)}
+    .g21>.card,.g12>.card,.g31>.card{height:auto}
+  }
+
+  @media(max-width:1100px){
+    .g4,.g3,.g2,.g21,.g12,.g31{grid-template-columns:minmax(0,1fr)}
+    .kb{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .plot{height:220px} .plot.l{height:250px}
+  }
+
+  /* ---- tablet & phone: the sidebar becomes an off-canvas drawer ---- */
+  @media(max-width:900px){
+    .burger{display:grid;place-items:center}
+    .side{position:fixed;left:0;top:0;bottom:0;z-index:46;transform:translateX(-100%);
+          transition:transform .2s ease;box-shadow:6px 0 28px rgba(16,24,40,.16)}
+    .side.open{transform:none}
+    .wrap{padding:16px 14px 40px}
+    .top{padding:10px 14px;gap:10px}
+    .top h1{font-size:15px}
+    .top .lede{display:none}
+    .top .rt{width:100%;margin-left:0;order:3}
+    .fld{flex:1}
+    .fld input{width:100%}
+    .stamp{display:none}
+    .sec{margin:18px 0 10px}
+    .g5{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kb{grid-template-columns:minmax(0,1fr)}
+    .command-hero{grid-template-columns:minmax(0,1fr);padding:22px}
+    .hero-status{min-width:0;width:max-content;max-width:100%}
+
+    /* the rank stays beside the title; owner and status drop to a second line */
+    .pri li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;
+            grid-template-areas:"rk bdy bdy" ". own act";gap:6px 10px;padding:12px 14px}
+    .pri .rk{grid-area:rk} .pri .bdy{grid-area:bdy}
+    .pri .own{grid-area:own;min-width:0} .pri .act{grid-area:act;justify-self:end}
+    .dec li{flex-wrap:wrap;padding:13px 14px}
+    .dec .bdy{flex:1 1 calc(100% - 42px)}
+    .dec .act{flex:1 1 100%;flex-direction:row;align-items:stretch;margin-left:42px;margin-top:10px}
+    .dec .act .btn{flex:1;justify-content:center}
+
+    .now .st2{gap:16px}
+    .now h3{font-size:15px}
+    .rm{grid-template-columns:50px repeat(3,minmax(0,1fr))}
+    .rm .ax{font-size:8.5px}
+
+    /* drawer becomes a full-height sheet */
+    .dw{width:100%;max-width:100%}
+    .dw .db{padding:14px}
+    .dw .df{padding:10px 14px}
+    .dw .df .btn{flex:1;justify-content:center}
+
+    /* report preview fits the screen */
+    .rptwrap{padding:14px 10px}
+    .paper{padding:22px 18px}
+    .paper .lh{flex-wrap:wrap}
+    .paper .lh .rt{margin-left:0;text-align:left;width:100%;margin-top:8px}
+    .paper .kvs{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .paper .sig{grid-template-columns:minmax(0,1fr);gap:18px}
+    .paper table{min-width:520px}
+    .paper h2+table,.paper table{display:block;overflow-x:auto}
+  }
+
+  /* ---- tables become stacked cards on a phone ----
+     A six-column table in a 390px viewport is unreadable however you scroll it.
+     Each row becomes a block; each cell carries its column name (set from <th>
+     by labelCells()), so nothing is lost. */
+  @media(max-width:640px){
+    .tw{overflow-x:visible}
+    .tw table,.tw tbody,.tw tr,.tw td{display:block;width:100%}
+    .tw thead{display:none}
+    .tw tr{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:10px;background:var(--surface)}
+    .tw tr:last-child{margin-bottom:0}
+    .tw tr.warn{background:#fffaf3;border-color:#f3ddc2}
+    .tw tr[data-row]:hover td{background:transparent}
+    .tw td{border:0;padding:6px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;
+           text-align:right;border-bottom:1px dashed var(--hair)}
+    .tw td:last-child{border-bottom:0;padding-bottom:0}
+    .tw td::before{content:attr(data-l);flex:none;text-align:left;font-size:10px;letter-spacing:.06em;
+                   text-transform:uppercase;color:var(--muted);font-weight:650}
+    .tw td:empty{display:none}
+    /* the identifying cell leads the card, full width, no label */
+    .tw td.nm{display:block;text-align:left;padding:0 0 8px;border-bottom:1px solid var(--hair);margin-bottom:4px}
+    .tw td.nm::before{display:none}
+    .tw td.nm b{font-size:13px}
+    .tw td.n{justify-content:space-between}
+    .tw td.pro{display:block;text-align:left;max-width:none}
+    .tw td.pro::before{display:block;margin-bottom:3px}
+    .tw .mtr{min-width:0;flex:1;max-width:160px}
+    .dw .dh{padding:13px 14px}
+  }
+
+  /* ---- phone ---- */
+  @media(max-width:560px){
+    .kpi .v{font-size:22px}
+    .card .hd{padding:11px 13px}
+    .bd{padding:12px 13px}
+    .g{gap:11px}
+    .sec h2{font-size:12.5px}
+    .sec span{display:none}
+    .segc button{padding:5px 8px}
+    .acts .btn{flex:1;justify-content:center}
+    .mtools{padding:9px 13px}
+    .mtools select{flex:1}
+    .plot{height:200px} .plot.l{height:220px} .plot.s{height:180px}
+    .command-hero{padding:20px 17px;border-radius:16px;margin-bottom:17px}
+    .command-hero h2{font-size:22px}
+    .hero-status{width:auto;min-width:0;overflow:hidden}
+    .hero-ring{width:64px;height:64px}
+    .hero-tags span{font-size:9.5px;white-space:normal}
+    .fin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .la-switch{align-items:flex-start;flex-direction:column}
+    .cost-meter{grid-template-columns:94px minmax(0,1fr) 58px}
+    /* touch targets */
+    .btn{padding:9px 13px} .nv{padding:11px 9px}
+    .lg{padding:7px 10px}
+  }
+
+  @media(max-width:380px){ .g5{grid-template-columns:minmax(0,1fr)} }
+
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><div class="mk">S</div><div><b>SHIVIK</b><span>PROJECT EXECUTION</span></div></div>
+  <div class="proj">
+    <div class="e">Project</div>
+    <b>Gudur Water Supply Scheme</b>
+    <span>Kurnool PH Circle · AIIB</span>
+    <span>Week 28 of 96 · Contract period Jan 25 – Dec 26</span>
+  </div>
+  <nav class="nav" id="nav">
+    <div class="navlbl">Dashboards</div>
+    <button class="nv on" data-v="md"><span class="ic">◆</span>Management<span class="cnt" id="c-md"></span></button>
+    <button class="nv" data-v="pm"><span class="ic">▤</span>Project Manager<span class="cnt" id="c-pm"></span></button>
+    <button class="nv" data-v="se"><span class="ic">▲</span>Site Engineer<span class="cnt" id="c-se"></span></button>
+    <button class="nv" data-v="bill"><span class="ic">▦</span>Vendor Billing<span class="cnt" id="c-bill"></span></button>
+    <button class="nv" data-v="rep"><span class="ic">▣</span>Reports</button>
+  </nav>
+  <div class="who"><div class="av">RM</div><div><b>R. Mehta</b><span>Site Engineer</span></div></div>
+</aside>
+
+<main>
+  <div class="top">
+    <button class="burger" id="burger" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <h1 id="vt">Management</h1>
+    <div class="lede" id="vl"></div>
+    <div class="rt">
+      <div class="fld"><span class="k">🔍</span>
+        <input id="f-search" aria-label="Search activities, issues, vendors and bills"
+               placeholder="Search activities, issues, vendors, bills"></div>
+      <div class="stamp"><i></i>Updated 13 Jul, 09:40</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="view on" id="v-md"></section>
+    <section class="view" id="v-pm"></section>
+    <section class="view" id="v-se"></section>
+    <section class="view" id="v-bill"></section>
+    <section class="view" id="v-rep"></section>
+  </div>
+  <footer id="foot"></footer>
+</main>
+
+<div class="navscrim" id="navscrim"></div>
+
+<div class="rptwrap" id="rpt">
+  <div class="rptbar">
+    <h4 id="rpt-t">Report preview</h4>
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+    <button class="btn" type="button" id="rpt-x">Close</button>
+  </div>
+  <div class="paper" id="rpt-p"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="dw" id="dw">
+  <div class="dh"><h3 id="dw-t">Detail</h3><button class="x" id="dw-x" type="button" aria-label="Close">✕</button></div>
+  <div class="db" id="dw-b"></div>
+  <div class="df" id="dw-f"></div>
+</aside>
+
+<script>
+/* =====================================================================
+   SHIVIK · Gudur Water Supply — execution dashboards
+   Single project. Scope: schedule, activities, DPR, progress, vendors,
+   vendor billing, issues, documents, approvals, milestones.
+   Every figure on screen is derived from the records below.
+   ===================================================================== */
+const cs=getComputedStyle(document.documentElement), V=n=>cs.getPropertyValue(n).trim();
+const C={blue:V('--blue'),green:V('--green'),amber:V('--amber'),red:V('--red'),slate:V('--slate'),
+  ink:V('--ink'),ink2:V('--ink-2'),muted:V('--muted'),hair:V('--hair'),surface:V('--surface'),
+  p0:V('--p0'),p1:V('--p1'),p2:V('--p2'),p3:V('--p3'),p4:V('--p4')};
+const wash=(h,a)=>{h=h.replace('#','');return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`;};
+
+Chart.defaults.font.family="system-ui,-apple-system,'Segoe UI',sans-serif";
+Chart.defaults.font.size=11; Chart.defaults.color=C.muted; Chart.defaults.borderColor=C.hair;
+Chart.defaults.maintainAspectRatio=false;
+Chart.defaults.plugins.legend.labels.usePointStyle=true;
+Chart.defaults.plugins.legend.labels.boxWidth=8;
+Chart.defaults.plugins.legend.labels.boxHeight=8;
+Chart.defaults.plugins.legend.labels.padding=13;
+Chart.defaults.plugins.tooltip.backgroundColor='#0e1420';
+Chart.defaults.plugins.tooltip.titleColor='#fff';
+Chart.defaults.plugins.tooltip.bodyColor='#d5dae2';
+Chart.defaults.plugins.tooltip.padding=10;
+Chart.defaults.plugins.tooltip.cornerRadius=6;
+Chart.defaults.plugins.tooltip.usePointStyle=true;
+Chart.defaults.plugins.tooltip.boxWidth=8;
+Chart.defaults.plugins.tooltip.boxHeight=8;
+const AX={grid:{color:C.hair,drawTicks:false},border:{display:false},ticks:{padding:8}};
+const AX0={grid:{display:false},border:{display:false},ticks:{padding:8}};
+const BAR={borderRadius:4,borderSkipped:'start',barThickness:14};
+const charts={};
+const mk=(id,cfg)=>{const e=document.getElementById(id); if(e){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(e,cfg);} };
+const killCharts=()=>{Object.values(charts).forEach(c=>c.destroy()); for(const k in charts) delete charts[k];};
+
+/* ===================== PROJECT ===================== */
+const PRJ={n:'Gudur Water Supply Scheme', client:'Kurnool PH Circle (AIIB)', loc:'Gudur, Andhra Pradesh',
+  pm:'S. Rao', act:41.6, plan:46.2, wk:28, totalWk:96};
+const SV = +(PRJ.act - PRJ.plan).toFixed(1);   /* schedule variance */
+
+/* ---- activities. w = week offset from today (gantt), len = weeks ---- */
+const TASKS=[
+ {id:'T-412',n:'Coffer dam — desilting to bed level',zone:'Intake · Sunkesula',v:'Balaji Earthmovers',o:'K. Reddy',
+  s:'06 Jul',f:'22 Jul',dur:16,st:'delayed',pr:'Critical',prog:46,crit:true,w:-2,len:4,
+  ready:'Second excavator mobilised; dewatering pumps on standby',block:'Output 380 cum/day against 520 required'},
+ {id:'T-418',n:'Laying & jointing 300 mm DI main · CH 6+400 – 6+640',zone:'Raw water main',v:'Sri Sai Constructions',o:'R. Mehta',
+  s:'11 Jul',f:'14 Jul',dur:3,st:'active',pr:'Critical',prog:55,crit:true,w:0,len:1,
+  ready:'Trench excavated; pipes at site; jointing crew of 12',block:'—'},
+ {id:'T-419',n:'Hydrostatic test · CH 5+200 – 5+800',zone:'Raw water main',v:'Sri Sai Constructions',o:'R. Mehta',
+  s:'13 Jul',f:'13 Jul',dur:1,st:'today',pr:'High',prog:20,crit:true,w:0,len:1,
+  ready:'Line charged; pressure gauges calibrated',block:'Departmental witness (AEE) to be confirmed'},
+ {id:'T-421',n:'ELSR Thimmaguduru — staging lift 4 pour',zone:'Overhead tanks',v:'Krishna Infra',o:'R. Mehta',
+  s:'13 Jul',f:'13 Jul',dur:1,st:'blocked',pr:'High',prog:8,w:0,len:1,
+  ready:'M30 mix design approved; pump booked 14:00; 3 cube sets',block:'Pre-pour checklist at 6 of 8 — consultant sign-off pending'},
+ {id:'T-425',n:'House service connections & meters — Zone 1, Ward 4',zone:'Zone 1',v:'Supreme Pipes',o:'R. Mehta',
+  s:'12 Jul',f:'18 Jul',dur:6,st:'risk',pr:'Medium',prog:39,w:0,len:2,
+  ready:'Ferrule sets and meters issued; road-cutting permit in force',block:'Vendor crew 15 against 24 committed'},
+ {id:'T-427',n:'Raw water main — CH 8+900 land corridor',zone:'Raw water main',v:'Sri Sai Constructions',o:'P. Kumar',
+  s:'14 Jul',f:'20 Jul',dur:6,st:'blocked',pr:'Critical',prog:0,crit:true,w:0,len:2,
+  ready:'Alignment staked; crew and machinery available',block:'Land compensation dispute — 600 m corridor not handed over'},
+ {id:'T-430',n:'Zone 2 — rectification and retest of failed stretch',zone:'Zone 2',v:'Supreme Pipes',o:'A. Naidu',
+  s:'15 Jul',f:'19 Jul',dur:4,st:'blocked',pr:'Critical',prog:0,crit:true,w:1,len:1,
+  ready:'Excavation of joint locations; replacement gaskets',block:'Vendor recovery plan not submitted'},
+ {id:'T-433',n:'Backfilling & road restoration · CH 5+200 – 5+800',zone:'Raw water main',v:'Sri Sai Constructions',o:'R. Mehta',
+  s:'16 Jul',f:'20 Jul',dur:4,st:'planned',pr:'Medium',prog:0,w:1,len:1,
+  ready:'Roller and compaction equipment; approved backfill material',block:'Successful hydrostatic test (T-419)'},
+ {id:'T-437',n:'Clear water feeder — Old Police Station ELSR',zone:'Clear water system',v:'Krishna Infra',o:'M. Iqbal',
+  s:'21 Jul',f:'08 Aug',dur:18,st:'planned',pr:'High',prog:0,w:2,len:3,
+  ready:'Route survey complete; DI pipes indented',block:'ELSR T2 to reach lift 6 (T-421 onward)'},
+ {id:'T-441',n:'RGF plant — clarifier mechanism erection',zone:'Head works',v:'Aquatech Systems',o:'M. Iqbal',
+  s:'18 Jul',f:'12 Aug',dur:25,st:'planned',pr:'Medium',prog:0,w:1,len:4,
+  ready:'Anchor bolts cast; erection crew scheduled',block:'—'},
+ {id:'T-448',n:'SCADA control room — civil works & cable trays',zone:'Head works',v:'Flowtech Automation',o:'M. Iqbal',
+  s:'01 Aug',f:'30 Aug',dur:29,st:'planned',pr:'Low',prog:0,w:3,len:4,
+  ready:'GA drawing released',block:'Clarifier erection (T-441)'},
+ {id:'T-452',n:'Valve chambers VC-08 to VC-11 — civil and covers',zone:'Zone 1',v:'Sri Sai Constructions',o:'R. Mehta',
+  s:'27 Jul',f:'04 Aug',dur:8,st:'planned',pr:'Medium',prog:0,w:2,len:2,
+  ready:'Approved chamber drawings; shuttering and cover slabs at site',block:'Backfilling release from hydrostatic test stretches'},
+ {id:'T-456',n:'House service connections & meters — Zone 1, Ward 5',zone:'Zone 1',v:'Supreme Pipes',o:'R. Mehta',
+  s:'03 Aug',f:'12 Aug',dur:9,st:'planned',pr:'Medium',prog:0,w:3,len:2,
+  ready:'Meter lots inspected; ferrules and connection kits issued',block:'Ward-level road-cutting permit renewal'}
+];
+
+const MILESTONES=[
+ {n:'Coffer dam closure ahead of monsoon',due:'15 Aug 26',st:'risk',own:'K. Reddy'},
+ {n:'Raw water main — 12.3 km commissioned',due:'30 Sep 26',st:'risk',own:'R. Mehta'},
+ {n:'Intake pump house — handover',due:'30 Jun 26',st:'overdue',own:'K. Reddy'},
+ {n:'RGF plant — wet commissioning',due:'20 Nov 26',st:'upcoming',own:'M. Iqbal'},
+ {n:'Distribution network — Zone 1 charged',due:'12 Oct 26',st:'upcoming',own:'R. Mehta'},
+ {n:'All ELSRs — hydrostatic test complete',due:'12 Jul 26',st:'done',own:'S. Prakash'}
+];
+const MS_ST={done:['p-g','Achieved'],risk:['p-a','At risk'],overdue:['p-r','Overdue'],upcoming:['p-b','Upcoming']};
+
+const ISSUES=[
+ {id:'I-298',t:'Zone 2 — hydrostatic test failed on two attempts',pr:'Critical',own:'A. Naidu',v:'Supreme Pipes',
+  due:'08 Jul',age:19,st:'escalated',blocks:'2.1 km pending certification',lk:3,im:3},
+ {id:'I-307',t:'Land compensation dispute — CH 8+900, 600 m corridor',pr:'Critical',own:'P. Kumar',v:'—',
+  due:'10 Jul',age:14,st:'escalated',blocks:'600 m of raw water main',lk:3,im:3},
+ {id:'I-312',t:'Coffer dam desilting output 380 cum/day against 520 required',pr:'Critical',own:'K. Reddy',v:'Balaji Earthmovers',
+  due:'02 Jul',age:11,st:'escalated',blocks:'Monsoon milestone',lk:3,im:3},
+ {id:'I-305',t:'Supreme Pipes deploying 33 workers against 46 committed',pr:'Critical',own:'A. Naidu',v:'Supreme Pipes',
+  due:'04 Jul',age:9,st:'open',blocks:'Zone 2 programme',lk:3,im:2},
+ {id:'I-301',t:'Valve chamber VC-07 — cover level below finished road level',pr:'High',own:'R. Mehta',v:'Sri Sai Constructions',
+  due:'16 Jul',age:4,st:'open',blocks:'Road handover',lk:2,im:2},
+ {id:'I-284',t:'ELSR T2 pre-pour checklist incomplete — 6 of 8',pr:'High',own:'R. Mehta',v:'Krishna Infra',
+  due:'13 Jul',age:2,st:'blocked',blocks:'Lift 4 pour',lk:2,im:2},
+ {id:'I-293',t:'Hydrostatic test — departmental witness not confirmed',pr:'Medium',own:'R. Mehta',v:'—',
+  due:'13 Jul',age:5,st:'blocked',blocks:'600 m backfilling',lk:2,im:1},
+ {id:'I-279',t:'Consultant sign-off pending — ELSR reinforcement',pr:'Medium',own:'S. Prakash',v:'Krishna Infra',
+  due:'07 Jul',age:6,st:'open',blocks:'Lifts 4 and 5',lk:1,im:2},
+ {id:'I-266',t:'Butt-fusion joints — weld identification not marked',pr:'Low',own:'R. Mehta',v:'Supreme Pipes',
+  due:'17 Jul',age:8,st:'open',blocks:'Line certification',lk:1,im:1},
+ {id:'I-241',t:'Pump house — plaster undulation exceeds 5 mm',pr:'Low',own:'R. Mehta',v:'Krishna Infra',
+  due:'22 Jul',age:9,st:'resolved',blocks:'—',lk:1,im:1}
+];
+const PRIO={Critical:'p-r',High:'p-a',Medium:'p-b',Low:'p-s'};
+const IST={open:['p-b','Open'],blocked:['p-r','Blocked'],escalated:['p-r','Escalated'],resolved:['p-g','Resolved']};
+
+const BILLS=[
+ {no:'VB/26/031',v:'Sri Sai Constructions',w:'Pipe laying — raw water main',amt:26.6,st:'pm',age:14,u:'h',sub:'06 Jul'},
+ {no:'VB/26/034',v:'Krishna Infra',w:'ELSR lifts 1–3',amt:41.2,st:'verification',age:2,u:'d',sub:'11 Jul'},
+ {no:'VB/26/029',v:'Balaji Earthmovers',w:'Coffer dam earthwork',amt:33.8,st:'finance',age:6,u:'d',sub:'07 Jul'},
+ {no:'VB/26/036',v:'Supreme Pipes',w:'Zone 1 distribution',amt:18.4,st:'rejected',age:1,u:'d',sub:'12 Jul',
+  why:'Billed quantities exceed approved DPR quantities by 6.2%'},
+ {no:'VB/26/037',v:'Aquatech Systems',w:'RGF filter beds',amt:22.1,st:'draft',age:0,u:'d',sub:'—'},
+ {no:'VB/26/022',v:'Sri Sai Constructions',w:'Pipe laying — CH 4+000 – 5+200',amt:31.9,st:'approved',age:9,u:'d',sub:'01 Jul'},
+ {no:'VB/26/040',v:'Krishna Infra',w:'Clear water pump house — civil',amt:19.7,st:'pm',age:4,u:'d',sub:'09 Jul'},
+ {no:'VB/26/042',v:'Flowtech Automation',w:'SCADA — mobilisation',amt:8.4,st:'submitted',age:1,u:'d',sub:'12 Jul'},
+ {no:'VB/26/043',v:'Aquatech Systems',w:'Clarifier — part supply',amt:27.3,st:'verification',age:3,u:'d',sub:'10 Jul'},
+ {no:'VB/26/044',v:'Balaji Earthmovers',w:'Foot bridge foundations',amt:12.9,st:'pm',age:5,u:'d',sub:'08 Jul'},
+ {no:'VB/26/018',v:'Krishna Infra',w:'ELSR Gandhi Nagar — lifts 1–5',amt:44.6,st:'approved',age:21,u:'d',sub:'22 Jun'},
+ {no:'VB/26/045',v:'Sri Sai Constructions',w:'Valve chambers — 6 nos',amt:9.8,st:'pm',age:3,u:'d',sub:'10 Jul'}
+];
+const BST={draft:['p-s','Draft'],submitted:['p-b','Submitted'],verification:['p-b','Under verification'],
+  pm:['p-a','Awaiting PM approval'],finance:['p-a','With finance'],approved:['p-g','Approved'],rejected:['p-r','Rejected']};
+const PIPE=['draft','submitted','verification','pm','finance','approved'];
+
+const VENDORS=[
+ {n:'Sri Sai Constructions',t:'Pipe laying — raw water main',prog:58,plan:64,cp:68,ca:66,rw:1.8,dq:92,sc:4.4},
+ {n:'Krishna Infra',t:'Civil — ELSRs & pump houses',prog:71,plan:70,cp:52,ca:49,rw:2.4,dq:90,sc:4.5},
+ {n:'Supreme Pipes',t:'Distribution & service connections',prog:33,plan:44,cp:46,ca:33,rw:6.2,dq:81,sc:3.8},
+ {n:'Balaji Earthmovers',t:'Earthwork — coffer dam, intake',prog:46,plan:68,cp:28,ca:27,rw:1.1,dq:88,sc:3.9},
+ {n:'Aquatech Systems',t:'RGF treatment plant',prog:64,plan:62,cp:22,ca:21,rw:1.6,dq:93,sc:4.3},
+ {n:'Flowtech Automation',t:'SCADA & instrumentation',prog:6,plan:5,cp:12,ca:12,rw:null,dq:86,sc:null}
+];
+
+const DPR=[
+ {e:'K. Reddy',   zone:'Intake · coffer dam',      d:[1,'s',1,1,1,1,1]},
+ {e:'P. Kumar',   zone:'Raw main — north reach',   d:[1,'s',1,1,1,0,1]},
+ {e:'R. Mehta',   zone:'Raw main — south · ELSR',  d:[1,'s',1,1,'x',1,1], me:true},
+ {e:'M. Iqbal',   zone:'Head works',               d:[1,'s',1,0,1,1,1]},
+ {e:'S. Prakash', zone:'ELSRs — OPS · Gandhi Nagar',d:[0,'s',1,1,0,1,1]},
+ {e:'A. Naidu',   zone:'Zone 2 · Zone 3',          d:[0,'s','x',0,1,'x','x']}
+];
+const DAYS=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+
+const DOCS=[
+ {n:'DRG-204 — Zone 2 valve chamber details',k:'Drawing',st:'pending',due:'15 Jul',own:'Design office'},
+ {n:'Inspection request — hydrostatic test CH 5+200',k:'Inspection',st:'raised',due:'13 Jul',own:'AEE, PHED'},
+ {n:'Pre-pour checklist — ELSR T2 lift 4',k:'Checklist',st:'open',due:'13 Jul',own:'R. Mehta'},
+ {n:'DRG-198 — Pump house roof plan',k:'Drawing',st:'released',due:'—',own:'Design office'},
+ {n:'Weld identification map — Zone 1 Ward 4',k:'Checklist',st:'open',due:'17 Jul',own:'R. Mehta'},
+ {n:'Land handover certificate — CH 8+900',k:'Approval',st:'pending',due:'10 Jul',own:'Revenue department'}
+];
+const DST={pending:['p-a','Awaited'],raised:['p-b','Raised'],open:['p-a','Open'],released:['p-g','Released']};
+
+const FEED=[
+ {w:'R. Mehta',a:'submitted DPR',o:'Raw water main — 132 m laid',t:'12 min ago',k:'dpr'},
+ {w:'System',a:'flagged',o:'A. Naidu — third DPR omission this month',t:'1 h ago',k:'alert'},
+ {w:'S. Rao',a:'rejected bill',o:'VB/26/036 — quantities exceed approved DPRs',t:'2 h ago',k:'bill'},
+ {w:'P. Kumar',a:'escalated issue',o:'I-307 — land corridor at CH 8+900',t:'3 h ago',k:'issue'},
+ {w:'K. Reddy',a:'updated progress',o:'Coffer dam 46% — 140 cum/day shortfall',t:'4 h ago',k:'prog'},
+ {w:'M. Iqbal',a:'approved DPR',o:'Head works — clarifier 60%',t:'8 h ago',k:'dpr'},
+ {w:'A. Naidu',a:'omitted DPR',o:'Zone 2 — not submitted',t:'yesterday',k:'alert'},
+ {w:'S. Prakash',a:'closed issue',o:'I-241 — plaster undulation rectified',t:'yesterday',k:'ok'}
+];
+const FK={dpr:'▤',alert:'⚠',bill:'₹',issue:'!',prog:'▲',ok:'✓'};
+
+/* ===================== derived ===================== */
+const openIss   = ISSUES.filter(i=>i.st!=='resolved');
+const critIss   = openIss.filter(i=>i.pr==='Critical');
+const blockedT  = TASKS.filter(t=>t.st==='blocked');
+const lateT     = TASKS.filter(t=>t.st==='delayed'||t.st==='blocked');
+const msRisk    = MILESTONES.filter(m=>m.st==='risk'||m.st==='overdue');
+const msOver    = MILESTONES.filter(m=>m.st==='overdue');
+const billsPend = BILLS.filter(b=>['submitted','verification','pm','finance'].includes(b.st));
+const billsPM   = BILLS.filter(b=>b.st==='pm');
+const dprMissing= DPR.filter(d=>d.d[6]==='x');
+const apprPend  = billsPend.length + dprMissing.length;
+
+/* ===================== financial control =====================
+   BOQ values are sourced from GUDUR-AIIB BOQ.xlsx, column H, without taxes. */
+const FIN={
+  boqTotal:40.2705492, construction:34.6310436, om:5.6395056,
+  indicativeActual:14.4065141, indicativePlan:15.9995421, valueGap:1.5930280,
+  clientBilled:16.90, clientReceived:14.20, clientReceivable:2.70,
+  contractorPaid:10.80, profitLocked:4.79, margin:11.9,
+  currentBills:+(BILLS.reduce((a,b)=>a+b.amt,0)/100).toFixed(4),
+  underReview:+(billsPend.reduce((a,b)=>a+b.amt,0)/100).toFixed(4),
+  pipeSupplyRate:5818.84, pipeLayingRate:262.14, meterRate:2774.08, meterBoxRate:1085.28
+};
+const BOQ_PACKAGES=[
+  {n:'Intake, coffer dam, foot bridge & pumping',v:2.6350493,act:55},
+  {n:'Raw-water pumping main',v:9.7289595,act:52},
+  {n:'5.5 MLD filtration plant',v:2.2351505,act:47},
+  {n:'Clear-water GLBR & pump house',v:.5117473,act:38},
+  {n:'Power supply & transformers',v:.4636498,act:20},
+  {n:'Clear-water feeder mains',v:1.9820071,act:38},
+  {n:'ELSRs',v:2.0707196,act:72},
+  {n:'Instrumentation & automation',v:6.1039419,act:6},
+  {n:'SCADA room & civil works',v:.5876697,act:6},
+  {n:'Distribution & house connections',v:8.2724435,act:33},
+  {n:'Environmental mitigation',v:.0397054,act:25},
+  {n:'Seven-year O&M',v:5.6395056,act:0}
+];
+const VENDOR_FIN=[
+  {n:'Sri Sai Constructions',scope:3.40,billed:1.80,unbilled:.29},
+  {n:'Krishna Infra',scope:4.10,billed:2.90,unbilled:.18},
+  {n:'Supreme Pipes',scope:5.20,billed:1.70,unbilled:.31},
+  {n:'Balaji Earthmovers',scope:2.80,billed:1.55,unbilled:.22},
+  {n:'Aquatech Systems',scope:2.20,billed:1.00,unbilled:.06},
+  {n:'Ravi Electricals',scope:1.50,billed:.42,unbilled:.04},
+  {n:'Flowtech Automation',scope:4.60,billed:.30,unbilled:.02}
+];
+const SITE_VALUE=[
+  {id:'T-418',qty:'240 m',rate:'₹6,080.98 / m',value:14.59,evidence:'DPR + quantity sheet',st:'At risk',ref:'BOQ rows 131 + 141'},
+  {id:'T-419',qty:'600 m release',rate:'₹6,080.98 / m',value:36.49,evidence:'Hydrostatic test certificate',st:'Awaiting witness',ref:'BOQ rows 131 + 141'},
+  {id:'T-421',qty:'448 KL ELSR',rate:'₹28.35 / litre',value:127.01,evidence:'Pre-pour checklist',st:'Blocked',ref:'BOQ row 493'},
+  {id:'T-425',qty:'760 connections',rate:'₹5,651.93 / connection',value:42.95,evidence:'Photos + meter register',st:'In progress',ref:'BOQ rows 627, 630 + 814'},
+  {id:'T-452',qty:'4 chambers',rate:'₹50,212.41 / chamber',value:2.01,evidence:'Measurements + cover-level record',st:'Planned',ref:'BOQ row 802'},
+  {id:'T-456',qty:'760 connections',rate:'₹5,651.93 / connection',value:42.95,evidence:'Permit + meter register',st:'Planned',ref:'BOQ rows 627, 630 + 814'}
+];
+const cr=n=>`₹${Number(n).toFixed(2)} Cr`;
+const lakh=n=>`₹${Number(n).toFixed(1)} L`;
+
+/* ===================== helpers ===================== */
+const el=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pill=(c,t)=>`<span class="p ${c}">${t}</span>`;
+const mtr=(v,c,l)=>`<div class="mtr"><div class="t"><i class="${c}" style="width:${Math.max(0,Math.min(v,100))}%"></i></div><span class="v">${l??v+'%'}</span></div>`;
+const varTxt=v=>v>=0?`<span class="ok">+${v.toFixed(1)}%</span>`:`<span class="${v<=-2?'bd2':'wr'}">${v.toFixed(1)}%</span>`;
+const card=(t,s,body,right,fn)=>`<div class="card"><div class="hd"><h3>${t}</h3>${s?`<span class="s">${s}</span>`:''}
+  ${right?`<div class="r">${right}</div>`:''}</div>${body}${fn?`<div class="fn">${fn}</div>`:''}</div>`;
+const kpi=(l,v,f,c,k)=>`<div class="card kpi clk" data-dw="${k||''}"><div class="l">${l}</div>
+  <div class="v ${c||''}">${v}</div><div class="f">${f||''}</div></div>`;
+
+/* Stamp every cell with its column name. On a phone the table collapses into
+   stacked cards and the header row disappears, so the label rides the cell. */
+function labelCells(root){
+  root.querySelectorAll('table').forEach(tb=>{
+    const heads=[...tb.querySelectorAll('thead th')].map(th=>{
+      const c=th.cloneNode(true); c.querySelector('.ar')?.remove();
+      return c.textContent.trim();
+    });
+    if(!heads.length) return;
+    [...tb.querySelectorAll('tbody tr')].forEach(tr=>{
+      [...tr.cells].forEach((td,i)=>{ if(heads[i]) td.dataset.l=heads[i]; });
+    });
+  });
+}
+
+function sortable(root){
+  labelCells(root);
+  root.querySelectorAll('table').forEach(tb=>{
+    const ths=tb.querySelectorAll('th[data-k]');
+    ths.forEach(th=>{
+      if(!th.querySelector('.ar')) th.insertAdjacentHTML('beforeend','<span class="ar">▼</span>');
+      th.onclick=()=>{
+        const body=tb.tBodies[0]; if(!body) return;
+        const desc=!th.classList.contains('srt')?true:th.dataset.desc!=='true';
+        ths.forEach(o=>{o.classList.remove('srt');o.dataset.desc='';});
+        th.classList.add('srt'); th.dataset.desc=desc;
+        const i=[...th.parentNode.children].indexOf(th), num=th.dataset.k==='n';
+        [...body.rows].sort((a,b)=>{
+          const av=a.cells[i]?.dataset.v??a.cells[i]?.innerText.trim();
+          const bv=b.cells[i]?.dataset.v??b.cells[i]?.innerText.trim();
+          return num?(desc?-1:1)*((parseFloat(bv)||0)-(parseFloat(av)||0))
+                    :(desc?-1:1)*String(bv).localeCompare(String(av));
+        }).forEach(r=>body.appendChild(r));
+      };
+    });
+  });
+}
+
+/* ---------------- drawer ---------------- */
+const scrim=el('scrim'), dw=el('dw');
+function openDW(t,b,a){ el('dw-t').textContent=t; el('dw-b').innerHTML=b;
+  el('dw-f').innerHTML=a||'<button class="btn" type="button" onclick="closeDW()">Close</button>';
+  dw.classList.add('on'); scrim.classList.add('on'); sortable(el('dw-b')); }
+function closeDW(){ dw.classList.remove('on'); scrim.classList.remove('on'); }
+scrim.onclick=closeDW; el('dw-x').onclick=closeDW;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDW(); });
+window.closeDW=closeDW;
+
+function listDW(t,rows,cols){
+  if(!rows.length) return openDW(t,'<div class="sm">No records.</div>');
+  openDW(t,`<div class="tw"><table><thead><tr>${cols.map(c=>`<th data-k="${c.n?'n':'s'}">${c.h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c.n?'n':''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+}
+const DRAWERS={
+  progress:()=>listDW('Physical progress by work front', FRONTS, [
+    {h:'Work front',f:f=>`<b>${f.n}</b>`},{h:'Actual',n:1,f:f=>f.act+'%'},
+    {h:'Planned',n:1,f:f=>f.plan+'%'},{h:'Variance',n:1,f:f=>varTxt(f.act-f.plan)}]),
+  variance:()=>listDW('Activities behind programme', lateT, [
+    {h:'Activity',f:t=>`<b>${t.id}</b><div class="sm">${t.n}</div>`},{h:'Vendor',f:t=>t.v},
+    {h:'Owner',f:t=>t.o},{h:'Status',f:t=>pill(t.st==='blocked'?'p-r':'p-r', t.st==='blocked'?'Blocked':'Delayed')}]),
+  milestones:()=>listDW('Milestones', MILESTONES, [
+    {h:'Milestone',f:m=>`<b>${m.n}</b>`},{h:'Owner',f:m=>m.own},{h:'Due',f:m=>m.due},
+    {h:'Status',f:m=>pill(...MS_ST[m.st])}]),
+  approvals:()=>listDW('Pending approvals', billsPend, [
+    {h:'Bill',f:b=>`<b>${b.no}</b><div class="sm">${b.v}</div>`},{h:'Value',n:1,f:b=>'₹'+b.amt.toFixed(1)+' L'},
+    {h:'Ageing',n:1,f:b=>b.age+' '+b.u},{h:'Stage',f:b=>pill(...BST[b.st])}]),
+  issues:()=>listDW('Open issues', openIss, [
+    {h:'Ref',f:i=>i.id},{h:'Issue',f:i=>`<b>${i.t}</b>`},{h:'Priority',f:i=>pill(PRIO[i.pr],i.pr)},
+    {h:'Owner',f:i=>i.own},{h:'Ageing',n:1,f:i=>i.age+' d'},{h:'Status',f:i=>pill(...IST[i.st])}]),
+  bills:()=>listDW('Vendor bills', BILLS, [
+    {h:'Bill',f:b=>`<b>${b.no}</b><div class="sm">${b.w}</div>`},{h:'Vendor',f:b=>b.v},
+    {h:'Value',n:1,f:b=>'₹'+b.amt.toFixed(1)+' L'},{h:'Ageing',n:1,f:b=>b.age+' '+b.u},
+    {h:'Status',f:b=>pill(...BST[b.st])}])
+};
+
+function task(id){
+  const t=TASKS.find(x=>x.id===id); if(!t) return;
+  openDW(`${t.id} — ${t.n}`,`
+    <div class="kv"><span class="k">Work front</span><span class="v">${t.zone}</span></div>
+    <div class="kv"><span class="k">Vendor</span><span class="v">${t.v}</span></div>
+    <div class="kv"><span class="k">Responsible</span><span class="v">${t.o}</span></div>
+    <div class="kv"><span class="k">Programme</span><span class="v">${t.s} – ${t.f} (${t.dur} d)</span></div>
+    <div class="kv"><span class="k">Priority</span><span class="v">${pill(PRIO[t.pr],t.pr)}</span></div>
+    <div class="kv"><span class="k">Critical path</span><span class="v">${t.crit?pill('p-r','Yes'):pill('p-s','No')}</span></div>
+    <div class="kv"><span class="k">Progress</span><span class="v">${t.prog}%</span></div>
+    <div style="margin-top:12px">${mtr(t.prog,t.crit?'f-r':'f-b')}</div>
+    <div class="sec" style="margin:18px 0 6px"><h2>Readiness</h2></div>
+    <div class="sm" style="color:var(--ink-2);font-size:12.5px">${t.ready}</div>
+    <div class="sec" style="margin:16px 0 6px"><h2>Constraint</h2></div>
+    <div class="sm" style="color:${t.block==='—'?'var(--muted)':'#a83232'};font-size:12.5px">${t.block}</div>`,
+    `<button class="btn pri2" type="button">Open activity</button>
+     <button class="btn" type="button">Record DPR</button>
+     <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+function issue(id){
+  const i=ISSUES.find(x=>x.id===id); if(!i) return;
+  openDW(`${i.id} — ${i.t}`,`
+    <div class="kv"><span class="k">Priority</span><span class="v">${pill(PRIO[i.pr],i.pr)}</span></div>
+    <div class="kv"><span class="k">Status</span><span class="v">${pill(...IST[i.st])}</span></div>
+    <div class="kv"><span class="k">Responsible</span><span class="v">${i.own}</span></div>
+    <div class="kv"><span class="k">Vendor</span><span class="v">${i.v}</span></div>
+    <div class="kv"><span class="k">Ageing</span><span class="v">${i.age} days</span></div>
+    <div class="kv"><span class="k">Target date</span><span class="v">${i.due}</span></div>
+    <div class="kv"><span class="k">Impact</span><span class="v">${i.blocks}</span></div>`,
+    `<button class="btn pri2" type="button">Assign &amp; set target date</button>
+     <button class="btn" type="button">Escalate</button>
+     <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+function bill(no){
+  const b=BILLS.find(x=>x.no===no); if(!b) return;
+  const at=PIPE.indexOf(b.st);
+  const names=['Draft','Submitted','Verification','PM approval','Finance','Approved'];
+  const flow=b.st==='rejected'
+    ? `<div style="padding:12px 0">${pill('p-r','Rejected')}<div class="sm" style="margin-top:8px">${b.why||''}</div></div>`
+    : `<div class="floww"><div class="flow">${names.map((s,i)=>`<div class="st ${i<at?'done':i===at?'now':''}">
+        <span class="n">${i<at?'✓':i+1}</span><b>${s}</b><small>${i===at?b.age+' '+b.u:''}</small></div>`).join('')}</div></div>`;
+  openDW(`${b.no} — ${b.v}`,`
+    <div class="kv"><span class="k">Work</span><span class="v">${b.w}</span></div>
+    <div class="kv"><span class="k">Bill value</span><span class="v">₹${b.amt.toFixed(1)} L</span></div>
+    <div class="kv"><span class="k">Submitted</span><span class="v">${b.sub}</span></div>
+    <div class="kv"><span class="k">Ageing at current stage</span><span class="v">${b.age} ${b.u==='h'?'hours':'days'}</span></div>
+    ${flow}
+    <div class="sm" style="margin-top:6px">Quantities are drawn from DPRs already approved by the site engineer. No re-entry.</div>`,
+    b.st==='rejected'
+      ? `<button class="btn pri2" type="button">Return to vendor</button><button class="btn" type="button" onclick="closeDW()">Close</button>`
+      : `<button class="btn pri2" type="button">Approve</button><button class="btn" type="button">Raise query</button>
+         <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+function vendor(name){
+  const v=VENDORS.find(x=>x.n===name); if(!v) return;
+  const vi=openIss.filter(i=>i.v===name), vb=BILLS.filter(b=>b.v===name);
+  openDW(v.n,`
+    <div class="kv"><span class="k">Scope</span><span class="v">${v.t}</span></div>
+    <div class="kv"><span class="k">Progress vs programme</span><span class="v">${v.prog}% / ${v.plan}%</span></div>
+    <div class="kv"><span class="k">Deployment today</span><span class="v">${v.ca} of ${v.cp} committed</span></div>
+    <div class="kv"><span class="k">Rework</span><span class="v">${v.rw!==null?v.rw+'%':'—'}</span></div>
+    <div class="kv"><span class="k">DPR quality index</span><span class="v">${v.dq}%</span></div>
+    <div class="kv"><span class="k">Performance score</span><span class="v">${v.sc?v.sc.toFixed(1)+' / 5':'Not yet rated'}</span></div>
+    <div class="sec" style="margin:16px 0 8px"><h2>Open issues</h2></div>
+    ${vi.length?vi.map(i=>`<div class="kv"><span class="k">${i.id}</span><span class="v">${i.t}</span></div>`).join(''):'<div class="sm">None.</div>'}
+    <div class="sec" style="margin:16px 0 8px"><h2>Bills</h2></div>
+    ${vb.length?vb.map(b=>`<div class="kv"><span class="k">${b.no}</span><span class="v">₹${b.amt.toFixed(1)} L · ${BST[b.st][1]}</span></div>`).join(''):'<div class="sm">None.</div>'}`,
+    `<button class="btn pri2" type="button">Request recovery plan</button>
+     <button class="btn" type="button">Issue deficiency notice</button>
+     <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+</script>
+
+<script>
+/* =====================================================================
+   NETWORK MODEL — the pipebook.
+   Each stretch carries a locked record: photograph, GPS trace, automated
+   check, engineer approval, hydrostatic test, vendor bill. The map is
+   coloured by how far each stretch has progressed through that chain.
+   ===================================================================== */
+const ST={
+ none:{label:'Not commenced',        r:0,cls:'s0',nd:'n0',col:C.p0},
+ appr:{label:'Laid — approval due',  r:4,cls:'s1',nd:'n1',col:C.p1},
+ test:{label:'Approved — test due',  r:5,cls:'s2',nd:'n2',col:C.p2},
+ bill:{label:'Tested — billing due', r:6,cls:'s3',nd:'n3',col:C.p3},
+ done:{label:'Billed',               r:7,cls:'s4',nd:'n4',col:C.p4},
+ fail:{label:'Test failed — retest', r:5,cls:'sx',nd:'nx',col:C.red,bad:true}
+};
+const ORDER=['done','bill','test','appr','fail','none'];
+const LOCS=[
+ {id:'all', n:'Entire scheme',                 box:[0,0,1040,630]},
+ {id:'sunk',n:'Sunkesula — intake & coffer dam',box:[40,30,380,310]},
+ {id:'hww', n:'Head works — Gudur',            box:[280,190,610,370]},
+ {id:'z1',  n:'Zone 1 — Thimmaguduru',         box:[590,15,470,285]},
+ {id:'z2',  n:'Zone 2 — Old Police Station',   box:[730,190,320,410]},
+ {id:'z3',  n:'Zone 3 — Gandhi Nagar',         box:[350,440,480,190]}
+];
+const SEG=[
+ {id:'RM-01',loc:'sunk',line:'Raw water main',ch:'CH 0+000 – 2+400',km:2.40,s:'done',v:'Sri Sai Constructions',e:'K. Reddy',d:'M150,120 L175,160 L200,182'},
+ {id:'RM-02',loc:'sunk',line:'Raw water main',ch:'CH 2+400 – 4+000',km:1.60,s:'done',v:'Sri Sai Constructions',e:'K. Reddy',d:'M200,182 L228,206 L248,224'},
+ {id:'RM-03',loc:'sunk',line:'Raw water main',ch:'CH 4+000 – 5+200',km:1.20,s:'done',v:'Sri Sai Constructions',e:'R. Mehta',d:'M248,224 L272,246'},
+ {id:'RM-04',loc:'sunk',line:'Raw water main',ch:'CH 5+200 – 5+800',km:0.60,s:'test',v:'Sri Sai Constructions',e:'R. Mehta',d:'M272,246 L288,262',note:'Hydrostatic test scheduled today, 11:00 — activity T-419'},
+ {id:'RM-05',loc:'sunk',line:'Raw water main',ch:'CH 5+800 – 6+400',km:0.60,s:'appr',v:'Sri Sai Constructions',e:'R. Mehta',d:'M288,262 L304,278',note:'Pending joint measurement by QS'},
+ {id:'RM-06',loc:'sunk',line:'Raw water main',ch:'CH 6+400 – 6+640',km:0.24,s:'appr',v:'Sri Sai Constructions',e:'R. Mehta',d:'M304,278 L313,287',today:true,note:'In progress — 132 of 240 m · activity T-418'},
+ {id:'RM-07',loc:'sunk',line:'Raw water main',ch:'CH 6+640 – 8+000',km:1.36,s:'none',v:'Sri Sai Constructions',e:'R. Mehta',d:'M313,287 L340,313'},
+ {id:'RM-08',loc:'hww', line:'Raw water main',ch:'CH 8+000 – 8+900',km:0.90,s:'done',v:'Sri Sai Constructions',e:'P. Kumar',d:'M340,313 L358,330'},
+ {id:'RM-09',loc:'hww', line:'Raw water main',ch:'CH 8+900 – 9+500',km:0.60,s:'none',v:'Sri Sai Constructions',e:'P. Kumar',d:'M358,330 L372,343',note:'Land corridor not handed over — issue I-307'},
+ {id:'RM-10',loc:'hww', line:'Raw water main',ch:'CH 9+500 – 10+600',km:1.10,s:'bill',v:'Sri Sai Constructions',e:'P. Kumar',d:'M372,343 L392,365'},
+ {id:'RM-11',loc:'hww', line:'Raw water main',ch:'CH 10+600 – 12+300',km:1.70,s:'none',v:'Sri Sai Constructions',e:'P. Kumar',d:'M392,365 L420,400'},
+ {id:'CW-01',loc:'hww', line:'Clear water system',ch:'Head works – Thimmaguduru ELSR',km:1.50,s:'done',v:'Krishna Infra',e:'M. Iqbal',d:'M420,400 L480,360 L545,300 L600,245 L640,200'},
+ {id:'CW-02',loc:'hww', line:'Clear water system',ch:'Head works – Old Police Stn ELSR',km:1.40,s:'none',v:'Krishna Infra',e:'M. Iqbal',d:'M420,400 L500,415 L590,410 L680,402 L760,400'},
+ {id:'CW-03',loc:'hww', line:'Clear water system',ch:'Head works – Gandhi Nagar ELSR',km:0.90,s:'appr',v:'Krishna Infra',e:'M. Iqbal',d:'M420,400 L460,450 L505,495 L560,530'},
+ {id:'Z1-01',loc:'z1',line:'Zone 1',ch:'Ward 1 — distribution main',km:1.80,s:'done',v:'Supreme Pipes',e:'R. Mehta',d:'M640,200 L720,175 L800,160 L870,150 M720,175 L726,207 M800,160 L808,194'},
+ {id:'Z1-02',loc:'z1',line:'Zone 1',ch:'Ward 2 — distribution main',km:1.70,s:'done',v:'Supreme Pipes',e:'R. Mehta',d:'M640,200 L660,140 L675,95 L690,60 M660,140 L621,129 M675,95 L713,105'},
+ {id:'Z1-03',loc:'z1',line:'Zone 1',ch:'Ward 3 — loop',km:1.20,s:'bill',v:'Supreme Pipes',e:'R. Mehta',d:'M720,175 L735,120 L748,80 M735,120 L773,131'},
+ {id:'Z1-04',loc:'z1',line:'Zone 1',ch:'Ward 4 — loop',km:0.90,s:'appr',v:'Supreme Pipes',e:'R. Mehta',d:'M800,160 L815,110 L826,72 M815,110 L853,121',note:'Service connections in progress — activity T-425'},
+ {id:'Z1-05',loc:'z1',line:'Zone 1',ch:'Ward 4 — spur',km:0.40,s:'bill',v:'Supreme Pipes',e:'R. Mehta',d:'M870,150 L905,130 L930,118'},
+ {id:'Z1-06',loc:'z1',line:'Zone 1',ch:'Ward 5 — distribution main',km:1.60,s:'none',v:'Supreme Pipes',e:'R. Mehta',d:'M870,150 L930,175 L975,200 L1000,220 M930,175 L941,141'},
+ {id:'Z1-07',loc:'z1',line:'Zone 1',ch:'Ward 6 — distribution main',km:2.00,s:'none',v:'Supreme Pipes',e:'R. Mehta',d:'M690,60 L760,45 L840,38 L920,42 L975,52 M840,38 L847,73 M760,45 L767,79'},
+ {id:'Z2-01',loc:'z2',line:'Zone 2',ch:'Ward 7 — distribution main',km:2.20,s:'done',v:'Supreme Pipes',e:'A. Naidu',d:'M760,400 L840,395 L915,392 L980,392 M840,395 L846,432 M915,392 L921,430'},
+ {id:'Z2-02',loc:'z2',line:'Zone 2',ch:'Ward 8 — spur',km:0.40,s:'bill',v:'Supreme Pipes',e:'A. Naidu',d:'M840,395 L850,345 L856,318'},
+ {id:'Z2-03',loc:'z2',line:'Zone 2',ch:'Ward 9 — distribution main',km:0.90,s:'fail',v:'Supreme Pipes',e:'A. Naidu',d:'M915,392 L928,340 L936,300',note:'Hydrostatic test failed twice — issue I-298, 19 days open'},
+ {id:'Z2-04',loc:'z2',line:'Zone 2',ch:'Ward 9 — loop',km:1.20,s:'test',v:'Supreme Pipes',e:'A. Naidu',d:'M936,300 L945,255 L952,215 M945,255 L986,263',note:'Cannot be tested until upstream stretch is rectified'},
+ {id:'Z2-05',loc:'z2',line:'Zone 2',ch:'Wards 10–12',km:5.50,s:'none',v:'Supreme Pipes',e:'A. Naidu',d:'M760,400 L780,460 L810,520 L860,560 L930,575 L1000,570 M810,520 L871,506 L936,499 M860,560 L855,601 M930,575 L986,546'},
+ {id:'Z3-01',loc:'z3',line:'Zone 3',ch:'Ward 13 — distribution main',km:2.10,s:'done',v:'Supreme Pipes',e:'A. Naidu',d:'M560,530 L630,545 L700,552 L760,556 M700,552 L707,593'},
+ {id:'Z3-02',loc:'z3',line:'Zone 3',ch:'Ward 14 — distribution main',km:1.80,s:'done',v:'Supreme Pipes',e:'A. Naidu',d:'M560,530 L500,555 L435,568 L380,575 M500,555 L493,519'},
+ {id:'Z3-03',loc:'z3',line:'Zone 3',ch:'Ward 15 — spur',km:0.50,s:'bill',v:'Supreme Pipes',e:'A. Naidu',d:'M630,545 L640,588 L645,606'},
+ {id:'Z3-04',loc:'z3',line:'Zone 3',ch:'Ward 16 — spur',km:0.50,s:'test',v:'Supreme Pipes',e:'A. Naidu',d:'M435,568 L425,605'},
+ {id:'Z3-05',loc:'z3',line:'Zone 3',ch:'Ward 17 — distribution main',km:2.70,s:'none',v:'Supreme Pipes',e:'A. Naidu',d:'M760,556 L800,530 L830,495 L845,465 M800,530 L841,549'}
+];
+const STRUCT=[
+ {id:'IW', x:150,y:120,t:'Intake well & pump house',loc:'sunk',act:68,plan:64,v:'Krishna Infra',e:'K. Reddy'},
+ {id:'CD', x:196,y:92, t:'Coffer dam',              loc:'sunk',act:46,plan:72,v:'Balaji Earthmovers',e:'K. Reddy'},
+ {id:'FB', x:236,y:146,t:'Foot bridge',             loc:'sunk',act:30,plan:40,v:'Balaji Earthmovers',e:'K. Reddy'},
+ {id:'WTP',x:398,y:374,t:'RGF plant · 5.5 MLD',     loc:'hww', act:47,plan:45,v:'Aquatech Systems',e:'M. Iqbal'},
+ {id:'CWP',x:448,y:424,t:'Clear water pump house',  loc:'hww', act:38,plan:36,v:'Krishna Infra',e:'M. Iqbal'},
+ {id:'SC', x:470,y:340,t:'SCADA control room',      loc:'hww', act:6, plan:5, v:'Flowtech Automation',e:'M. Iqbal'},
+ {id:'T1', x:640,y:200,t:'ELSR Thimmaguduru',       loc:'z1',  act:74,plan:70,v:'Krishna Infra',e:'R. Mehta'},
+ {id:'T2', x:760,y:400,t:'ELSR Old Police Station', loc:'z2',  act:62,plan:68,v:'Krishna Infra',e:'S. Prakash'},
+ {id:'T3', x:560,y:530,t:'ELSR Gandhi Nagar',       loc:'z3',  act:81,plan:72,v:'Krishna Infra',e:'S. Prakash'}
+];
+const sSt=s=>s.act>=s.plan?'g':(s.plan-s.act)>5?'r':'a';
+const kmBy=k=>SEG.filter(s=>s.s===k).reduce((a,s)=>a+s.km,0);
+const TOTKM=SEG.reduce((a,s)=>a+s.km,0);
+const KM={none:kmBy('none'),appr:kmBy('appr'),test:kmBy('test'),bill:kmBy('bill'),done:kmBy('done'),fail:kmBy('fail')};
+const LAID=TOTKM-KM.none, BILLED=KM.done, GAP=LAID-BILLED;
+const kmf=n=>n.toFixed(1);
+const MINE=s=>s.e==='R. Mehta';
+
+/* work fronts — the same list drives the progress chart and the drawer */
+const FRONTS=[
+ {id:'intake',n:'Intake well & pump house',act:68,plan:64},
+ {id:'dam',   n:'Coffer dam & foot bridge',act:42,plan:64},
+ {id:'raw',   n:'Raw water main · 12.3 km',act:52,plan:61},
+ {id:'plant', n:'RGF plant · 5.5 MLD',     act:47,plan:45},
+ {id:'clear', n:'Clear water system',      act:38,plan:36},
+ {id:'elsr',  n:'ELSRs ×3',                act:72,plan:70},
+ {id:'zones', n:'Distribution · 27.4 km',  act:33,plan:41},
+ {id:'hsc',   n:'Service connections & meters',act:12,plan:10},
+ {id:'scada', n:'SCADA & instrumentation', act:6, plan:5}
+];
+const FRONT_BEHIND=FRONTS.filter(f=>f.act<f.plan);
+
+const BASEMAP=`
+ <path class="water" d="M40,44 Q120,26 205,48 Q248,60 240,104 Q214,146 150,150 Q72,146 44,110 Z"/>
+ <path class="river" d="M240,104 Q330,132 400,120 Q500,104 580,128 Q680,158 800,140 Q920,124 1030,150"/>
+ <rect class="blk" x="600" y="230" width="120" height="80" rx="4"/>
+ <rect class="blk" x="760" y="200" width="90" height="70" rx="4"/>
+ <rect class="blk" x="470" y="470" width="110" height="70" rx="4"/>
+ <rect class="blk" x="820" y="430" width="120" height="90" rx="4"/>
+ <path class="road b" d="M300,620 L420,400 L640,200 L700,60"/>
+ <path class="road b" d="M180,430 L420,400 L760,400 L1010,392"/>
+ <path class="road" d="M560,530 L580,300 L600,120"/>
+ <path class="road" d="M330,540 L560,530 L830,545 L1000,530"/>
+ <path class="road" d="M870,60 L880,300 L900,560"/>
+ <path class="road" d="M470,180 L700,240 L980,230"/>
+ <path class="road" d="M240,300 L520,330 L800,315"/>`;
+
+function ends(d){
+  const t=d.split('M').filter(Boolean)[0];
+  const p=t.match(/-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/g);
+  return [p[0].split(','),p[p.length-1].split(',')];
+}
+function buildMap(hostId,lgdId,toolId,opt){
+  const host=el(hostId); if(!host) return; opt=opt||{};
+  const mineS=opt.seg||(()=>true), mineX=opt.stx||(()=>true);
+  const off=new Set(); let loc='all';
+  const at=o=>loc==='all'||o.loc===loc;
+  const segIn=s=>mineS(s)&&at(s), stxIn=x=>mineX(x)&&at(x);
+  const tip=document.createElement('div'); tip.className='mtip'; host.appendChild(tip);
+  const place=(e,h)=>{const r=host.getBoundingClientRect(); tip.innerHTML=h; tip.classList.add('on');
+    let x=e.clientX-r.left+14,y=e.clientY-r.top+14; if(x+250>r.width) x=e.clientX-r.left-250;
+    tip.style.left=x+'px'; tip.style.top=y+'px';};
+
+  function draw(){
+    const box=(LOCS.find(l=>l.id===loc)||LOCS[0]).box, k=box[2]/1040;
+    const segs=SEG.map(s=>{const dim=!segIn(s)||off.has(s.s);
+      return `<path class="seg ${ST[s.s].cls}${dim?' dim':''}" d="${s.d}"/>`+(dim?'':`<path class="hit" d="${s.d}" data-seg="${s.id}"/>`);}).join('');
+    const nodes=SEG.filter(s=>segIn(s)&&!off.has(s.s)).map(s=>{const [a,b]=ends(s.d);
+      return `<circle class="nd ${ST[s.s].nd}" cx="${a[0]}" cy="${a[1]}" r="${3*k}"/>
+              <circle class="nd ${ST[s.s].nd}" cx="${b[0]}" cy="${b[1]}" r="${3*k}"/>`;}).join('');
+    const today=SEG.filter(s=>s.today&&segIn(s)).map(s=>{const b=ends(s.d)[1];
+      return `<circle fill="none" stroke="${C.amber}" stroke-width="${2*k}" cx="${b[0]}" cy="${b[1]}" r="${9*k}"/>
+              <text class="lt" x="${+b[0]+13*k}" y="${+b[1]+4*k}" fill="#a5700a">In progress</text>`;}).join('');
+    const R=11*k, CI=2*Math.PI*R;
+    const stx=STRUCT.map(x=>`<g class="stx${stxIn(x)?'':' dim'}" data-stx="${x.id}">
+        <circle class="rg" cx="${x.x}" cy="${x.y}" r="${R}"/>
+        <circle class="arc a-${sSt(x)}" cx="${x.x}" cy="${x.y}" r="${R}" stroke-dasharray="${(x.act/100*CI).toFixed(2)} ${CI.toFixed(2)}"/>
+        <circle class="co a-${sSt(x)}" cx="${x.x}" cy="${x.y}" r="${6*k}"/>
+        <text class="lt" x="${x.x+16*k}" y="${x.y-9*k}">${x.t}</text>
+        <text class="lb" x="${x.x+16*k}" y="${x.y+3*k}">${x.act}% · plan ${x.plan}%</text></g>`).join('');
+    host.querySelectorAll('svg').forEach(n=>n.remove());
+    host.insertAdjacentHTML('afterbegin',
+      `<svg viewBox="${box.join(' ')}" style="--k:${k}" preserveAspectRatio="xMidYMid meet" role="img"
+        aria-label="Network map. Pipeline stretches coloured by lifecycle stage; structures show percentage completion.">
+        ${BASEMAP}
+        <text class="lb" x="52" y="96">Sunkesula reservoir</text>
+        <text class="lb" x="980" y="86">Zone 1</text><text class="lb" x="1000" y="450">Zone 2</text>
+        <text class="lb" x="330" y="600">Zone 3</text>
+        ${segs}${nodes}${stx}${today}</svg>`);
+    host.querySelectorAll('.hit').forEach(h=>{
+      const s=SEG.find(x=>x.id===h.dataset.seg);
+      h.onmousemove=e=>place(e,`<b>${s.id} · ${s.ch}</b><i>${s.line} · ${s.km.toFixed(2)} km</i><br>${ST[s.s].label}<br>
+        <i>${s.v} · ${s.e}</i>${s.note?'<br><i>'+s.note+'</i>':''}`);
+      h.onmouseleave=()=>tip.classList.remove('on');
+      h.onclick=()=>stretch(s.id);
+    });
+    host.querySelectorAll('.stx:not(.dim)').forEach(g=>{
+      const x=STRUCT.find(v=>v.id===g.dataset.stx);
+      g.onmousemove=e=>place(e,`<b>${x.t}</b><i>${x.act}% complete · programme ${x.plan}%</i><br>
+        ${x.plan>x.act?(x.plan-x.act)+' points behind programme':'On or ahead of programme'}<br><i>${x.v} · ${x.e}</i>`);
+      g.onmouseleave=()=>tip.classList.remove('on');
+      g.onclick=()=>structure(x.id);
+    });
+  }
+  function legend(){
+    const lg=el(lgdId); if(!lg) return;
+    lg.innerHTML=ORDER.map(k=>{
+      const v=SEG.filter(s=>s.s===k&&segIn(s)).reduce((a,s)=>a+s.km,0);
+      if(!v) return '';
+      return `<button class="lg${off.has(k)?' off':''}" type="button" data-k="${k}">
+        <i style="background:${ST[k].col}"></i>${ST[k].label} <b>${kmf(v)} km</b></button>`;}).join('');
+    lg.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{
+      const k=b.dataset.k; off.has(k)?off.delete(k):off.add(k); legend(); draw();});
+  }
+  const tools=el(toolId);
+  if(tools){
+    tools.innerHTML=`<span class="sm">Location</span>
+      <select id="${toolId}-s" aria-label="Zoom to location">${LOCS.map(l=>`<option value="${l.id}">${l.n}</option>`).join('')}</select>
+      <span class="sm" id="${toolId}-c" style="margin-left:auto"></span>`;
+    el(toolId+'-s').onchange=e=>{loc=e.target.value; legend(); draw(); count();};
+  }
+  function count(){
+    const c=el(toolId+'-c'); if(!c) return;
+    const p=SEG.filter(segIn).reduce((a,s)=>a+s.km,0), n=STRUCT.filter(stxIn).length;
+    c.textContent=`${kmf(p)} km pipeline · ${n} structure${n===1?'':'s'}`;
+  }
+  legend(); draw(); count();
+}
+
+const CHAIN=[
+ {n:1,t:'Stretch opened',       s:g=>`${g.ch} · ${(g.km*1000).toFixed(0)} m · ${g.v}`},
+ {n:2,t:'Site photographs',     s:()=>'2 photographs — open trench and jointed pipe'},
+ {n:3,t:'GPS trace',            s:g=>`Both ends geo-referenced · ${(g.km*1000).toFixed(0)} m measured`},
+ {n:4,t:'Automated validation', s:()=>'Pipe detected · depth 1.02 m · 95% match to drawing · confidence 85%'},
+ {n:5,t:'Engineer approval',    s:g=>`${g.e} verified photographs, GPS trace and validation output`},
+ {n:6,t:'Hydrostatic test',     s:()=>'1.5× working pressure · certificate filed against the stretch'},
+ {n:7,t:'Vendor bill',          s:()=>'Approved quantity flows to the vendor bill — no re-entry'}
+];
+function stretch(id){
+  const g=SEG.find(s=>s.id===id); if(!g) return;
+  const st=ST[g.s], r=st.r;
+  const rows=CHAIN.map(step=>{
+    let cls='w',badge=pill('p-s','Pending'),ic=step.n;
+    if(step.n<=r){cls='y';badge=pill('p-g','Complete');ic='✓';}
+    else if(step.n===r+1){
+      if(st.bad&&step.n===6){cls='no';badge=pill('p-r','Failed ×2');ic='✗';}
+      else {cls='now2';badge=pill('p-b','Next');}
+    }
+    return `<li class="${cls}"><span class="i">${ic}</span>
+      <div class="c"><b>${step.t}</b><span>${step.s(g)}</span></div><span style="flex:none">${badge}</span></li>`;
+  }).join('');
+  openDW(`${g.id} — ${g.ch}`,`
+    <div class="kv"><span class="k">Line</span><span class="v">${g.line} · ${g.km.toFixed(2)} km</span></div>
+    <div class="kv"><span class="k">Vendor</span><span class="v">${g.v}</span></div>
+    <div class="kv"><span class="k">Engineer</span><span class="v">${g.e}</span></div>
+    <div class="kv"><span class="k">Stage</span><span class="v">${pill(st.bad?'p-r':st.label==='Billed'?'p-g':r===0?'p-s':'p-b',st.label)}</span></div>
+    ${g.note?`<div class="kv"><span class="k">Note</span><span class="v">${g.note}</span></div>`:''}
+    <div class="sec" style="margin:16px 0 4px"><h2>Traceability</h2><span>Each step time-stamped and locked</span></div>
+    <ul class="chain">${rows}</ul>`,
+    `<button class="btn pri2" type="button">${st.bad?'Return to vendor for rectification'
+      :r<5?'Approve stretch':r<6?'Schedule hydrostatic test':r<7?'Include in next vendor bill':'View bill'}</button>
+     <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+function structure(id){
+  const x=STRUCT.find(s=>s.id===id); if(!x) return;
+  const beh=x.plan-x.act;
+  openDW(x.t,`
+    <div class="kv"><span class="k">Progress</span><span class="v">${x.act}%</span></div>
+    <div class="kv"><span class="k">Programme</span><span class="v">${x.plan}%</span></div>
+    <div class="kv"><span class="k">Variance</span><span class="v">${varTxt(x.act-x.plan)}</span></div>
+    <div class="kv"><span class="k">Vendor</span><span class="v">${x.v}</span></div>
+    <div class="kv"><span class="k">Engineer</span><span class="v">${x.e}</span></div>
+    <div style="margin-top:12px">${mtr(x.act,beh>5?'f-r':beh>0?'f-a':'f-g')}</div>
+    <div class="sm" style="margin-top:12px">Structure — measured by lift and checklist completion, not by chainage.</div>`,
+    `<button class="btn pri2" type="button">Open work front</button>
+     <button class="btn" type="button" onclick="closeDW()">Close</button>`);
+}
+window.stretch=stretch;
+</script>
+
+<script>
+/* =====================================================================
+   PRIORITIES & DECISIONS — the first widget on every dashboard
+   ===================================================================== */
+const PRIORITIES=[
+ {c:true, t:'Approve 4 vendor bills', s:'VB/26/031 held 14 h · 2 bills beyond 3-day SLA',
+  own:'S. Rao', act:'bills', ref:'VB/26/031'},
+ {c:true, t:'Hydrostatic test — 600 m, CH 5+200 – 5+800', s:'Departmental witness (AEE) at 11:00 · releases backfilling and billing',
+  own:'R. Mehta', act:'task', ref:'T-419'},
+ {c:true, t:'Land corridor dispute — CH 8+900', s:'600 m of raw water main held · 14 days open · revenue department',
+  own:'P. Kumar', act:'issue', ref:'I-307'},
+ {c:false,t:'DPR outstanding — Zone 2', s:'A. Naidu · third omission this month · Zone 2 progress unverifiable',
+  own:'A. Naidu', act:'dpr', ref:''},
+ {c:false,t:'ELSR T2 lift 4 pour blocked', s:'Pre-pour checklist 6 of 8 · pump booked 14:00 · deadline 13:00',
+  own:'R. Mehta', act:'task', ref:'T-421'}
+];
+const DECISIONS=[
+ {ic:'i-r',i:'⚠',t:'Supreme Pipes deployment below contractual commitment',
+  s:'33 workers against 46 committed. Zone 2 is 14 days behind and a 0.9 km stretch has failed testing twice.',
+  imp:'Impact: 2.1 km pending certification · Zone 2 milestone at risk',
+  a:['Issue deficiency notice','Reallocate scope'], ref:'Supreme Pipes', act:'vendor'},
+ {ic:'i-r',i:'⚑',t:'Land corridor at CH 8+900 not handed over',
+  s:'Compensation dispute with landowners. Alignment staked, crew and machinery idle. 14 days open.',
+  imp:'Impact: 600 m of raw water main · knock-on to commissioning milestone',
+  a:['Escalate to District Collector','Approve re-alignment study'], ref:'I-307', act:'issue'},
+ {ic:'i-a',i:'⏱',t:'Coffer dam will not close before the monsoon at current output',
+  s:'Desilting at 380 cum/day against 520 required. Window closes 15 August.',
+  imp:'Impact: monsoon milestone · 3-month programme slip if missed',
+  a:['Authorise additional plant','Approve revised programme'], ref:'T-412', act:'task'},
+ {ic:'i-a',i:'▤',t:'Zone 2 recovery plan not submitted',
+  s:'Vendor has not responded to the deficiency notice within the contractual period.',
+  imp:'Impact: contractual — grounds for liquidated damages',
+  a:['Convene recovery review','Initiate LD process'], ref:'Supreme Pipes', act:'vendor'},
+ {ic:'i-b',i:'₹',t:'4 vendor bills awaiting approval',
+  s:'₹68.9 L across four bills. Two are beyond the 3-day approval SLA.',
+  imp:'Impact: vendor payment cycle · delay claims',
+  a:['Review and approve','Delegate authority'], ref:'', act:'bills'}
+];
+
+/* ===================== shared components ===================== */
+function prioritiesCard(list,title,sub,note){
+  return card(title, sub, `<ul class="pri">${list.map((p,i)=>`
+    <li class="${p.c?'crit':''}" data-${p.act}="${p.ref}">
+      <span class="rk">${i+1}</span>
+      <span class="bdy"><b>${esc(p.t)}</b><span>${esc(p.s)}</span></span>
+      <span class="own">${p.own}</span>
+      <span class="act">${pill(p.c?'p-r':'p-a', p.c?'Critical':'High')}</span>
+    </li>`).join('')}</ul>`, pill('p-r', list.filter(p=>p.c).length+' critical'),
+    note || 'Ranked by schedule impact. Selecting an item opens the underlying record.');
+}
+
+function ganttHTML(list){
+  const W=12, now=2;
+  const rows=list.map(t=>{
+    const from=Math.max(0,now+t.w), span=Math.max(1,Math.min(t.len,W-from));
+    const cls=t.crit||t.st==='delayed'?'crit':t.st==='planned'?'soon':'';
+    return `<div class="grow">
+      <div class="gl" data-task="${t.id}" title="${esc(t.n)}"><b>${t.id}</b> ${esc(t.n)}</div>
+      <div class="gtrack">
+        <div class="gbase" style="left:${from/W*100}%;width:${span/W*100}%"></div>
+        <div class="gbar ${cls}" data-task="${t.id}" style="left:${from/W*100}%;width:${span/W*100}%">${t.prog}%</div>
+        <div class="gnow" style="left:${now/W*100}%"></div>
+      </div></div>`;}).join('');
+  return `<div class="bd gwrap"><div class="gantt"><div class="ghead"><div></div><div class="gwk">${
+    Array.from({length:W},(_,i)=>`<div>${i===now?'Now':'W'+(28+i-now)}</div>`).join('')}</div></div>${rows}</div></div>`;
+}
+
+/* Look-ahead: what starts, what must be ready, what is blocking, who owns it */
+function lookAhead(list){
+  return `<div class="tw"><table>
+    <thead><tr>
+      <th data-k="s">Activity</th><th data-k="s">Work front</th><th data-k="s">Start</th>
+      <th data-k="s">What must be ready</th><th data-k="s">Constraint</th>
+      <th data-k="s">Responsible</th><th data-k="s">Vendor</th><th data-k="s">Status</th>
+    </tr></thead>
+    <tbody>${list.map(t=>`<tr data-row data-task="${t.id}" class="${t.st==='blocked'?'warn':''}">
+      <td class="nm"><b>${t.id}</b><span>${esc(t.n)}</span></td>
+      <td>${t.zone}</td><td class="n">${t.s}</td>
+      <td class="sm pro" style="color:var(--ink-2);white-space:normal;max-width:230px">${esc(t.ready)}</td>
+      <td class="sm pro" style="white-space:normal;max-width:210px;color:${t.block==='—'?'var(--muted)':'#a83232'}">${esc(t.block)}</td>
+      <td>${t.o}</td><td>${t.v}</td>
+      <td>${pill(t.st==='blocked'?'p-r':t.st==='delayed'?'p-r':t.st==='risk'?'p-a':t.st==='today'?'p-b':t.st==='active'?'p-b':'p-s',
+        t.st==='today'?'Due today':t.st[0].toUpperCase()+t.st.slice(1))}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function kanban(list){
+  const cols=[['open','Open'],['blocked','Blocked'],['escalated','Escalated'],['resolved','Resolved']];
+  return `<div class="bd"><div class="kb">${cols.map(([k,l])=>{
+    const it=list.filter(i=>i.st===k);
+    return `<div class="kcol"><h4>${l}<i>${it.length}</i></h4>
+      ${it.length?it.map(i=>`<div class="kc" data-issue="${i.id}"><b>${esc(i.t)}</b>
+        <div class="m">${i.own} · ${i.v}</div>
+        <div class="ft">${pill(PRIO[i.pr],i.pr)}<span class="sm">${i.age} d</span></div></div>`).join('')
+      :'<div class="sm" style="padding:6px 2px">No items.</div>'}</div>`;}).join('')}</div></div>`;
+}
+
+function feed(list){
+  return `<div class="bd t"><ul class="tl">${list.map(f=>`
+    <li><span class="d">${FK[f.k]||'•'}</span>
+      <div class="c"><b>${f.w}</b> ${f.a} — ${esc(f.o)}</div><span class="w">${f.t}</span></li>`).join('')}</ul></div>`;
+}
+
+function dprHeat(rows){
+  let h=`<div class="la" style="grid-template-columns:150px repeat(7,minmax(0,1fr))"><div></div>`
+    +DAYS.map(d=>`<div class="hd2">${d}</div>`).join('');
+  rows.forEach(r=>{
+    h+=`<div class="rl" style="${r.me?'font-weight:650;color:var(--ink)':''}">${r.e}</div>`;
+    r.d.forEach((v,i)=>{
+      if(v==='s')    h+=`<div class="c" title="${DAYS[i]} — no work"></div>`;
+      else if(v===1) h+=`<div class="c" style="background:var(--green-t);color:#0a7a45" title="${r.e} · ${DAYS[i]} · submitted on time">✓</div>`;
+      else if(v===0) h+=`<div class="c" style="background:var(--amber-t);color:#8a5c05" title="${r.e} · ${DAYS[i]} · submitted late">L</div>`;
+      else           h+=`<div class="c x" title="${r.e} · ${DAYS[i]} · not submitted">✗</div>`;
+    });
+  });
+  h+=`</div>`;   /* close .la — leaving this open swallowed every card that followed */
+  return `<div class="bd"><div class="lawrap">${h}</div></div>
+    <div class="fn">✓ submitted by 18:00 · L late · ✗ not submitted. Unsubmitted DPRs cannot be billed.</div>`;
+}
+
+/* in-widget period control (there is no global period filter) */
+function segCtl(id,opts,cur){
+  return `<div class="segc" id="${id}">${opts.map(o=>
+    `<button type="button" data-p="${o[0]}" class="${o[0]===cur?'on':''}">${o[1]}</button>`).join('')}</div>`;
+}
+</script>
+
+<script>
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+
+/* ---------------- 1 · MANAGEMENT ---------------- */
+const SCURVE={
+  '30':{l:['W24','W25','W26','W27','W28'], p:[41,42.8,44.3,45.4,46.2], a:[37.6,38.9,40.1,40.9,41.6]},
+  '90':{l:['Apr','May','Jun','Jul'],        p:[30,37,44,46.2],          a:[27,33.5,38.5,41.6]},
+  'all':{l:['Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul'],
+         p:[2,5,10,16,23,30,37,44,46.2], a:[1.6,4.5,9,14.5,21,27,33.5,38.5,41.6]}
+};
+function drawSCurve(k){
+  const d=SCURVE[k];
+  const billedPct=FIN.clientBilled/FIN.boqTotal*100;
+  const receivedPct=FIN.clientReceived/FIN.boqTotal*100;
+  const billedTrend=d.a.map(v=>+(v/PRJ.act*billedPct).toFixed(1));
+  const receivedTrend=d.a.map(v=>+(v/PRJ.act*receivedPct).toFixed(1));
+  mk('md-s',{type:'line',data:{labels:d.l,datasets:[
+    {label:'Physical programme',data:d.p,borderColor:C.slate,borderWidth:2,pointRadius:0,tension:.3},
+    {label:'Physical actual',data:d.a,borderColor:C.blue,backgroundColor:wash(C.blue,.08),borderWidth:2,fill:true,
+     tension:.3,pointRadius:0,pointHoverRadius:5},
+    {label:'Billed / BOQ',data:billedTrend,borderColor:C.amber,borderWidth:2,borderDash:[7,4],
+     tension:.3,pointRadius:0,pointHoverRadius:5},
+    {label:'Cash received / BOQ',data:receivedTrend,borderColor:C.ink2,borderWidth:2,borderDash:[2,4],
+     tension:.3,pointRadius:0,pointHoverRadius:5}
+  ]},options:{interaction:{mode:'index',intersect:false},
+    plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y}%`}}},
+    scales:{y:{...AX,beginAtZero:k==='all',ticks:{...AX.ticks,callback:v=>v+'%'}},x:AX0}}});
+}
+
+function viewMD(){
+  const K=`<div class="g g5">
+    ${kpi('Physical progress', PRJ.act+'<small>%</small>', `Programme ${PRJ.plan}%`, '', 'progress')}
+    ${kpi('Schedule variance', SV+'<small>%</small>', `${lateT.length} activities behind`, SV<=-2?'bd2':'wr', 'variance')}
+    ${kpi('Milestones at risk', msRisk.length+'<small> of '+MILESTONES.length+'</small>', `${msOver.length} overdue`, 'bd2', 'milestones')}
+    ${kpi('Pending approvals', billsPend.length, `${billsPM.length} awaiting PM · ₹${billsPend.reduce((a,b)=>a+b.amt,0).toFixed(1)} L`, 'wr', 'approvals')}
+    ${kpi('Open issues', openIss.length, `${critIss.length} critical`, 'bd2', 'issues')}
+  </div>`;
+
+  const decisions = card('Decisions required', 'Matters that cannot be resolved below management level',
+    `<ul class="dec">${DECISIONS.map(d=>`
+      <li><span class="ic ${d.ic}">${d.i}</span>
+        <span class="bdy"><b>${esc(d.t)}</b><span>${esc(d.s)}</span><span class="imp">${esc(d.imp)}</span></span>
+        <span class="act">
+          <button class="btn pri2 sm2" type="button" data-${d.act}="${d.ref}">${d.a[0]}</button>
+          <button class="btn sm2" type="button">${d.a[1]}</button>
+        </span></li>`).join('')}</ul>`,
+    pill('p-r', DECISIONS.filter(d=>d.ic==='i-r').length+' urgent'),
+    'Each decision states its programme impact. Supporting records open in the side panel.');
+
+  const map = card('Network status', 'Pipeline by lifecycle stage · structures by completion',
+    `<div class="mtools" id="md-tools"></div>
+     <div class="maphost" id="md-map"></div>
+     <div class="mlg" id="md-lg"></div>`,
+    pill('p-r','0.9 km failed'),
+    `${kmf(LAID)} km executed · ${kmf(GAP)} km executed but not yet billed.`);
+
+  const msCard = card('Milestone tracker', `${MILESTONES.length} contractual milestones`, `<div class="bd t"><ul class="tl">
+    ${MILESTONES.map(m=>`<li><span class="d">${m.st==='done'?'✓':m.st==='overdue'?'✗':'◆'}</span>
+      <div class="c"><b>${m.n}</b><span>${m.own} · due ${m.due}</span></div>
+      <span class="w">${pill(...MS_ST[m.st])}</span></li>`).join('')}</ul></div>`);
+
+  const vendCard = card('Vendor performance', 'Derived from deployment, DPR quality and rework records',
+    `<div class="tw"><table>
+      <thead><tr><th data-k="s">Vendor</th><th data-k="n">Progress</th><th data-k="n">Programme</th>
+        <th data-k="s">Deployment</th><th data-k="n">Score</th><th data-k="s">Status</th></tr></thead>
+      <tbody>${VENDORS.map(v=>{
+        const beh=v.prog-v.plan, crew=Math.round(v.ca/v.cp*100);
+        return `<tr data-row data-vendor="${esc(v.n)}" class="${beh<=-8?'warn':''}">
+          <td class="nm"><b>${v.n}</b><span>${v.t}</span></td>
+          <td data-v="${v.prog}">${mtr(v.prog, beh>=0?'f-g':beh>=-5?'f-a':'f-r')}</td>
+          <td class="n" data-v="${v.plan}">${v.plan}%</td>
+          <td data-v="${crew}">${mtr(crew, crew>=95?'f-g':crew>=85?'f-a':'f-r', v.ca+'/'+v.cp)}</td>
+          <td class="n" data-v="${v.sc||0}"><b>${v.sc?v.sc.toFixed(1):'—'}</b></td>
+          <td>${pill(beh>=0?'p-g':beh>=-5?'p-a':'p-r', beh>=0?'On programme':Math.abs(beh)+' pts behind')}</td></tr>`;
+      }).join('')}</tbody></table></div>`);
+
+  const bCnt=k=>BILLS.filter(b=>b.st===k).length;
+  const billCard = card('Vendor billing', 'Bill status across the project', `<div class="bd">
+      <div class="g g4" style="margin:0">
+        ${[['Submitted',BILLS.filter(b=>b.st!=='draft').length,'bl'],['Pending',billsPend.length,'wr'],
+           ['Approved',bCnt('approved'),'ok'],['Rejected',bCnt('rejected'),'bd2']].map(([l,n,c])=>
+          `<div class="card kpi clk" data-dw="bills"><div class="l">${l}</div><div class="v ${c}">${n}</div>
+           <div class="f">bills</div></div>`).join('')}
+      </div></div>`);
+
+  const integrated = card('Integrated physical & financial control', 'Cumulative delivery, BOQ value, billing and cash realization',
+    `<div class="bd"><div class="plot l"><canvas id="md-s"></canvas></div></div>
+     <div class="integrated-fin">${financeKpis([
+      ['Total BOQ value',cr(FIN.boqTotal),'516 priced line items'],
+      ['Construction scope',cr(FIN.construction),`${(FIN.construction/FIN.boqTotal*100).toFixed(1)}% of BOQ`],
+      ['Value of work done',cr(FIN.indicativeActual),`${PRJ.act}% of construction BOQ`],
+      ['Billed to client',cr(FIN.clientBilled),'6 client bills raised'],
+      ['Cash received',cr(FIN.clientReceived),`${(FIN.clientReceived/FIN.clientBilled*100).toFixed(1)}% of billed value`,'ok'],
+      ['Receivable',cr(FIN.clientReceivable),'Still owed by client','wr'],
+      ['Paid to contractors',cr(FIN.contractorPaid),'Cash paid against vendor work'],
+      ['Profit locked in',cr(FIN.profitLocked),`${FIN.margin}% margin`,'ok']
+    ])}</div>`,
+    `${pill('p-a',cr(FIN.valueGap)+' value gap')}${segCtl('md-p',[['30','30 d'],['90','90 d'],['all','To date']],'90')}`,
+    `Physical ${PRJ.act}% against ${PRJ.plan}% programme · billed ${(FIN.clientBilled/FIN.boqTotal*100).toFixed(1)}% of BOQ · cash received ${(FIN.clientReceived/FIN.boqTotal*100).toFixed(1)}% of BOQ. Scope is sourced from the BOQ; finance values are from the project register as at 11 Jul 2026.`);
+
+  const cash = card('BOQ allocation', 'Value by principal work package · ₹ crore',
+    '<div class="bd"><div class="plot l"><canvas id="md-boq"></canvas></div></div>',
+    pill('p-s','Without taxes'), 'Package values reconcile to the ₹40.2705492 Cr BOQ total.');
+
+  const ownerVendorFinance = card('Vendor commercial position', 'Scope, bills and value waiting to be claimed', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Vendor</th><th data-k="n">Awarded scope</th><th data-k="n">Billed to project</th><th data-k="n">Done, not billed</th><th data-k="n">Billed %</th><th data-k="n">Delivery score</th><th data-k="s">Delivery status</th></tr></thead>
+    <tbody>${VENDOR_FIN.map(f=>{const v=VENDORS.find(x=>x.n===f.n),pct=f.billed/f.scope*100,beh=v?v.prog-v.plan:null;return `<tr data-row data-vendor="${esc(f.n)}" class="${beh!==null&&beh<=-8?'warn':''}">
+      <td class="nm"><b>${f.n}</b><span>${v?.t||'Electrical works'}</span></td><td class="n" data-v="${f.scope}">${cr(f.scope)}</td>
+      <td class="n" data-v="${f.billed}">${cr(f.billed)}</td><td class="n" data-v="${f.unbilled}">${cr(f.unbilled)}</td>
+      <td data-v="${pct}">${mtr(pct,pct>=60?'f-g':pct>=35?'f-a':'f-s')}</td><td class="n" data-v="${v?.sc||0}">${v?.sc?v.sc.toFixed(1):'—'}</td>
+      <td>${v?pill(beh>=0?'p-g':beh>=-5?'p-a':'p-r',beh>=0?'On programme':Math.abs(beh)+' pts behind'):pill('p-s','No live activity')}</td></tr>`;}).join('')}</tbody></table></div>`,
+    pill('p-a',cr(VENDOR_FIN.reduce((a,x)=>a+x.unbilled,0))+' unbilled'),
+    `Awarded vendor scope shown: ${cr(VENDOR_FIN.reduce((a,x)=>a+x.scope,0))} · billed to project: ${cr(VENDOR_FIN.reduce((a,x)=>a+x.billed,0))}.`);
+
+  el('v-md').innerHTML = K
+    + `<div class="sec"><h2>Integrated control</h2><span>Physical progress and financial position in one management view</span></div>`
+    + integrated
+    + `<div class="sec"><h2>Supporting analysis</h2><span>Work-front performance and BOQ allocation</span></div>`
+    + `<div class="g g21">
+        ${card('Progress by work front','Actual against programme',
+          '<div class="bd"><div class="plot l"><canvas id="md-f"></canvas></div></div>', '',
+          `${FRONT_BEHIND.length} of ${FRONTS.length} work fronts are behind programme.`)}
+        ${cash}
+      </div>`
+    + `<div class="sec"><h2>Decisions</h2><span>Action required from management</span></div>` + decisions
+    + `<div class="sec"><h2>Network</h2><span>Where the work stands on the ground</span></div>`
+    + `<div class="g g21">${map}${msCard}</div>`
+    + `<div class="sec"><h2>Vendors &amp; billing</h2></div>`
+    + ownerVendorFinance
+    + `<div class="g g21">${vendCard}${billCard}</div>`
+    + card('Recent activity','Project-wide', feed(FEED.slice(0,7)));
+
+  drawSCurve('90');
+  el('md-p').onclick=e=>{const b=e.target.closest('button'); if(!b) return;
+    el('md-p').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); drawSCurve(b.dataset.p);};
+
+  mk('md-f',{type:'bar',data:{labels:FRONTS.map(f=>f.n),datasets:[
+    {label:'Programme',data:FRONTS.map(f=>f.plan),backgroundColor:C.slate,...BAR,barThickness:9},
+    {label:'Actual',   data:FRONTS.map(f=>f.act),
+     backgroundColor:FRONTS.map(f=>f.act>=f.plan?C.green:(f.plan-f.act)>5?C.red:C.amber),...BAR,barThickness:9}
+  ]},options:{indexAxis:'y',
+    plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.x}%`}}},
+    scales:{x:{...AX,max:100,ticks:{...AX.ticks,callback:v=>v+'%'}},y:AX0}}});
+
+  mk('md-boq',{type:'bar',data:{labels:BOQ_PACKAGES.map(x=>x.n),datasets:[
+    {label:'BOQ value',data:BOQ_PACKAGES.map(x=>x.v),backgroundColor:C.blue,...BAR,barThickness:10}
+  ]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ₹${c.parsed.x.toFixed(3)} Cr`}}},
+    scales:{x:{...AX,beginAtZero:true,ticks:{...AX.ticks,callback:v=>'₹'+v+' Cr'}},y:AX0}}});
+
+  buildMap('md-map','md-lg','md-tools',{});
+}
+
+/* ---------------- 2 · PROJECT MANAGER ---------------- */
+function viewPM(){
+  const K=`<div class="g g5">
+    ${kpi('Physical progress', PRJ.act+'<small>%</small>', `Programme ${PRJ.plan}%`, '', 'progress')}
+    ${kpi('Schedule variance', SV+'<small>%</small>', `${blockedT.length} blocked · ${TASKS.filter(t=>t.crit).length} on critical path`, SV<=-2?'bd2':'wr', 'variance')}
+    ${kpi('Milestones at risk', msRisk.length+'<small> of '+MILESTONES.length+'</small>', `${msOver.length} overdue`, 'bd2', 'milestones')}
+    ${kpi('Pending approvals', billsPend.length, `${billsPM.length} with you · ${dprMissing.length} DPR outstanding`, 'wr', 'approvals')}
+    ${kpi('Open issues', openIss.length, `${critIss.length} critical · ${ISSUES.filter(i=>i.st==='blocked').length} blocked`, 'bd2', 'issues')}
+  </div>`;
+
+  const sched = card('Programme', 'Baseline against actual · critical path in red', ganttHTML(TASKS.slice(0,9)),
+    pill('p-r', TASKS.filter(t=>t.crit).length+' critical path'),
+    'The vertical rule marks today. Select an activity for its readiness and constraints.');
+
+  const msCard = card('Upcoming milestones', 'Contractual', `<div class="bd t"><ul class="tl">
+    ${MILESTONES.map(m=>`<li><span class="d">${m.st==='done'?'✓':m.st==='overdue'?'✗':'◆'}</span>
+      <div class="c"><b>${m.n}</b><span>${m.own} · due ${m.due}</span></div>
+      <span class="w">${pill(...MS_ST[m.st])}</span></li>`).join('')}</ul></div>`);
+
+  const la = lookAheadPlanner('pm-la',TASKS,'Project manager view');
+
+  const map = card('Zone-wise progress', 'Pipeline by lifecycle stage · structures by completion',
+    `<div class="mtools" id="pm-tools"></div><div class="maphost" id="pm-map"></div><div class="mlg" id="pm-lg"></div>`,
+    pill('p-r','0.9 km failed'),
+    'Zone 2: a 0.9 km stretch has failed testing twice; the 1.2 km behind it cannot be tested until it is rectified.');
+
+  const dprCard = card('DPR status', 'Last 7 days by work front', dprHeat(DPR),
+    pill(dprMissing.length?'p-r':'p-g', dprMissing.length?dprMissing.length+' outstanding today':'All submitted'));
+
+  const vendCard = card('Vendor performance report', 'Deployment, output, rework and DPR quality',
+    `<div class="tw"><table>
+      <thead><tr><th data-k="s">Vendor</th><th data-k="s">Scope</th><th data-k="n">Progress</th><th data-k="n">Programme</th>
+        <th data-k="n">Awarded value</th><th data-k="n">Billed</th><th data-k="n">Done, not billed</th>
+        <th data-k="s">Deployment</th><th data-k="n">Rework</th><th data-k="n">DPR quality</th>
+        <th data-k="n">Score</th><th data-k="s">Status</th></tr></thead>
+      <tbody>${VENDORS.map(v=>{
+        const beh=v.prog-v.plan, crew=Math.round(v.ca/v.cp*100), vf=VENDOR_FIN.find(x=>x.n===v.n);
+        return `<tr data-row data-vendor="${esc(v.n)}" class="${beh<=-8?'warn':''}">
+          <td class="nm"><b>${v.n}</b></td><td class="sm" style="color:var(--ink-2)">${v.t}</td>
+          <td data-v="${v.prog}">${mtr(v.prog, beh>=0?'f-g':beh>=-5?'f-a':'f-r')}</td>
+          <td class="n" data-v="${v.plan}">${v.plan}%</td>
+          <td class="n" data-v="${vf?.scope||0}">${vf?cr(vf.scope):'—'}</td><td class="n" data-v="${vf?.billed||0}">${vf?cr(vf.billed):'—'}</td>
+          <td class="n" data-v="${vf?.unbilled||0}">${vf?cr(vf.unbilled):'—'}</td>
+          <td data-v="${crew}">${mtr(crew, crew>=95?'f-g':crew>=85?'f-a':'f-r', v.ca+'/'+v.cp)}</td>
+          <td class="n" data-v="${v.rw||0}">${v.rw!==null?(v.rw>4?`<span class="bd2">${v.rw}%</span>`:v.rw+'%'):'—'}</td>
+          <td class="n" data-v="${v.dq}">${v.dq}%</td>
+          <td class="n" data-v="${v.sc||0}"><b>${v.sc?v.sc.toFixed(1):'—'}</b></td>
+          <td>${pill(beh>=0?'p-g':beh>=-5?'p-a':'p-r', beh>=0?'On programme':Math.abs(beh)+' pts behind')}</td></tr>`;
+      }).join('')}</tbody></table></div>`, '',
+    'Commercial values come from the project vendor register; deployment and quality are derived from execution records.');
+
+  const issCard = card('Issue register', `${openIss.length} open`, `<div class="tw"><table>
+    <thead><tr><th data-k="s">Ref</th><th data-k="s">Issue</th><th data-k="s">Priority</th><th data-k="s">Responsible</th>
+      <th data-k="s">Vendor</th><th data-k="n">Ageing</th><th data-k="s">Target</th><th data-k="s">Impact</th><th data-k="s">Status</th></tr></thead>
+    <tbody>${ISSUES.map(i=>`<tr data-row data-issue="${i.id}" class="${i.st==='escalated'||i.st==='blocked'?'warn':''}">
+      <td class="sm">${i.id}</td><td class="nm"><b>${esc(i.t)}</b></td>
+      <td>${pill(PRIO[i.pr],i.pr)}</td><td>${i.own}</td><td>${i.v}</td>
+      <td class="n" data-v="${i.age}">${i.age>=10?`<span class="bd2">${i.age} d</span>`:i.age+' d'}</td>
+      <td>${i.due}</td><td class="sm">${i.blocks}</td><td>${pill(...IST[i.st])}</td></tr>`).join('')}
+    </tbody></table></div>`);
+
+  const apprCard = card('Approval queue', `${billsPend.length} bills pending`, `<div class="tw"><table>
+    <thead><tr><th data-k="s">Bill</th><th data-k="s">Vendor</th><th data-k="n">Value</th><th data-k="n">Ageing</th><th data-k="s">Stage</th></tr></thead>
+    <tbody>${BILLS.filter(b=>b.st!=='draft').map(b=>`<tr data-row data-bill="${b.no}" class="${b.st==='rejected'||(b.u==='d'&&b.age>=5&&b.st!=='approved')?'warn':''}">
+      <td class="nm"><b>${b.no}</b><span>${b.w}</span></td><td>${b.v}</td>
+      <td class="n" data-v="${b.amt}">₹${b.amt.toFixed(1)} L</td>
+      <td class="n" data-v="${b.u==='h'?b.age/24:b.age}">${b.age} ${b.u}</td>
+      <td>${pill(...BST[b.st])}</td></tr>`).join('')}</tbody></table></div>`);
+
+  const pmFinance = card('BOQ commercial baseline', 'Project-manager view of value and progress exposure',
+    financeKpis([
+      ['Construction BOQ',cr(FIN.construction),'Excludes seven-year O&M'],
+      ['Indicative executed',cr(FIN.indicativeActual),`${PRJ.act}% physical progress`],
+      ['Programme-equivalent',cr(FIN.indicativePlan),`${PRJ.plan}% planned progress`],
+      ['Value recovery gap',cr(FIN.valueGap),'Physical variance × construction BOQ','wr'],
+      ['Billed to client',cr(FIN.clientBilled),'Project finance register'],
+      ['Cash received',cr(FIN.clientReceived),cr(FIN.clientReceivable)+' outstanding','ok']
+    ]), pill('p-a',cr(FIN.underReview)+' bills under review'),
+    'Indicative values apply recorded physical percentages to the construction BOQ. Billed and received values are from the project finance register as at 11 Jul 2026.');
+
+  const vendorExposure = card('Package value exposure', 'BOQ allocation and indicative earned value', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Work package</th><th data-k="n">BOQ value</th><th data-k="n">Recorded progress</th><th data-k="n">Indicative value</th></tr></thead>
+    <tbody>${BOQ_PACKAGES.filter(x=>x.n!=='Seven-year O&M').map(x=>`<tr data-row><td class="nm"><b>${x.n}</b></td>
+      <td class="n" data-v="${x.v}">${cr(x.v)}</td><td class="n" data-v="${x.act}">${x.act}%</td>
+      <td class="n" data-v="${x.v*x.act/100}">${cr(x.v*x.act/100)}</td></tr>`).join('')}</tbody></table></div>`, '',
+    'Indicative value is BOQ package value multiplied by recorded physical progress; it does not replace measurement or certification.');
+
+  el('v-pm').innerHTML = K
+    + prioritiesCard(PRIORITIES, "Today's priorities", '13 July · ranked by schedule impact')
+    + `<div class="sec"><h2>Programme</h2></div>`
+    + `<div class="g g21">${sched}${msCard}</div>`
+    + `<div class="sec"><h2>Look-ahead planning</h2><span>7, 15 and 30-day readiness plan</span></div>` + la
+    + `<div class="sec"><h2>Commercial control</h2><span>Value, cash requirement and vendor exposure</span></div>`
+    + `<div class="g g21">${pmFinance}${vendorExposure}</div>`
+    + `<div class="sec"><h2>Progress</h2><span>By zone and by work front</span></div>`
+    + `<div class="g g21">${map}${dprCard}</div>`
+    + `<div class="sec"><h2>Vendors</h2></div>` + vendCard
+    + `<div class="sec"><h2>Issues &amp; approvals</h2></div>`
+    + issCard
+    + card('Issue board','By status', kanban(ISSUES))
+    + apprCard;
+
+  buildMap('pm-map','pm-lg','pm-tools',{});
+  bindLookAhead('pm-la',TASKS);
+}
+
+/* ---------------- 3 · SITE ENGINEER — daily work console ---------------- */
+const SE_PRIORITIES=[
+ {c:true, t:'Hydrostatic test — CH 5+200 – 5+800', s:'AEE witness at 11:00 · line charged · releases 600 m for backfilling',
+  own:'11:00', act:'task', ref:'T-419'},
+ {c:true, t:'ELSR T2 — close pre-pour checklist', s:'2 of 8 items outstanding · pump booked 14:00 · deadline 13:00',
+  own:'13:00', act:'task', ref:'T-421'},
+ {c:false,t:'Complete 108 m of pipe laying — CH 6+400 – 6+640', s:'132 of 240 m laid · photographs and GPS required at both ends',
+  own:'17:00', act:'task', ref:'T-418'},
+ {c:false,t:'Record Supreme Pipes deployment shortfall', s:'15 present against 24 committed · log same day or the delay is attributed to us',
+  own:'18:30', act:'vendor', ref:'Supreme Pipes'},
+ {c:false,t:'Submit outstanding DPR — pump house (Wednesday)', s:'Unsubmitted DPRs cannot be billed',
+  own:'18:00', act:'dpr', ref:''}
+];
+function viewSE(){
+  const ME='R. Mehta';
+  const mine=TASKS.filter(t=>t.o===ME);
+  const today=mine.filter(t=>t.w===0);
+  const myIss=ISSUES.filter(i=>i.own===ME);
+  const blocked=mine.filter(t=>t.st==='blocked');
+  const current=TASKS.find(t=>t.id==='T-418');
+
+  const K=`<div class="g g5">
+    ${kpi("Today's activities", today.length, `${today.filter(t=>t.pr==='Critical').length} critical`, 'bl')}
+    ${kpi("Today's output", '132<small> m</small>', 'Target 240 m · 55%', 'wr')}
+    ${kpi('Pending submissions', 4, 'DPR · photographs · quantities', 'wr')}
+    ${kpi('Blocked items', blocked.length, blocked.map(t=>t.id).join(' · '), 'bd2')}
+    ${kpi('Issues assigned', myIss.filter(i=>i.st!=='resolved').length,
+      `${myIss.filter(i=>i.st==='blocked').length} blocked`, 'bd2', 'issues')}
+  </div>`;
+
+  const nowCard = `<div class="card"><div class="hd"><h3>In progress now</h3>
+      <span class="s">Current activity</span><div class="r">${pill('p-r','Critical path')}</div></div>
+    <div class="bd"><div class="now">
+      <div class="e">Activity ${current.id}</div>
+      <h3>${current.n}</h3>
+      <div class="m">${current.v} · crew of 12 · ${current.zone}</div>
+      <div class="st2">
+        <div><b>132 m</b><span>Laid today</span></div>
+        <div><b>240 m</b><span>Target</span></div>
+        <div><b>108 m</b><span>Remaining</span></div>
+        <div><b>55%</b><span>Complete</span></div>
+      </div>
+      <div style="margin-top:14px">${mtr(55,'f-b')}</div>
+    </div>
+    <div class="acts" style="padding:14px 0 0">
+      <button class="btn pri2" type="button" data-task="${current.id}">Record progress</button>
+      <button class="btn" type="button">Upload photographs</button>
+      <button class="btn" type="button">Log GPS trace</button>
+    </div></div></div>`;
+
+  const nextCard = card('Next', 'Activities following the current one', `<div class="bd t"><ul class="tl">
+    ${mine.filter(t=>t.id!=='T-418').slice(0,4).map(t=>`<li><span class="d">→</span>
+      <div class="c" data-task="${t.id}" style="cursor:pointer"><b>${t.id} — ${esc(t.n)}</b>
+        <span>Requires: ${esc(t.ready)}</span></div>
+      <span class="w">${t.s}</span></li>`).join('')}
+  </ul></div>`);
+
+  const blockCard = card('Blocked', 'Work that cannot proceed', `<div class="bd t"><ul class="tl">
+    ${blocked.map(t=>`<li><span class="d">✗</span>
+      <div class="c" data-task="${t.id}" style="cursor:pointer"><b>${t.id} — ${esc(t.n)}</b>
+        <span style="color:#a83232">${esc(t.block)}</span></div>
+      <span class="w">${pill('p-r','Blocked')}</span></li>`).join('')}
+    ${myIss.filter(i=>i.st==='blocked').map(i=>`<li><span class="d">!</span>
+      <div class="c" data-issue="${i.id}" style="cursor:pointer"><b>${i.id} — ${esc(i.t)}</b>
+        <span>Awaiting: ${esc(i.blocks)}</span></div>
+      <span class="w">${i.age} d</span></li>`).join('')}
+  </ul></div>`, '', 'Every blocked item is recorded against the party responsible, with the date it was raised.');
+
+  const submitCard = card('Before leaving site', 'Mandatory submissions — 18:00 cut-off', `<div class="bd t">
+    <ul class="sub">
+      <li><span class="b y">✓</span>Attendance — 84 of 96 recorded<span class="r2">${pill('p-g','Done')}</span></li>
+      <li class="o"><span class="b"></span>DPR — raw water main (today)<span class="r2">${pill('p-a','Outstanding')}</span></li>
+      <li class="o"><span class="b"></span>DPR — pump house (Wednesday, omitted)<span class="r2">${pill('p-r','Overdue')}</span></li>
+      <li class="o"><span class="b"></span>Photographs — 3 outstanding, both pipe ends<span class="r2">${pill('p-a','Outstanding')}</span></li>
+      <li class="o"><span class="b"></span>Quantity sheet — CH 6+400 – 6+640<span class="r2">${pill('p-a','Outstanding')}</span></li>
+      <li><span class="b y">✓</span>Hydrostatic test certificate — filed automatically<span class="r2">${pill('p-g','Done')}</span></li>
+    </ul></div>
+    <div class="acts"><button class="btn pri2" type="button">Submit DPR</button>
+      <button class="btn" type="button">Upload photographs</button></div>`,
+    pill('p-a','4 outstanding'),
+    'Work not photographed and reported today cannot be certified or billed in this cycle.');
+
+  const map = card('Assigned work fronts', 'My stretches in colour; balance of the network shown greyed',
+    `<div class="mtools" id="se-tools"></div><div class="maphost" id="se-map"></div><div class="mlg" id="se-lg"></div>`,
+    pill('p-b','4 fronts'),
+    'CH 5+200 – 5+800 awaits testing; CH 5+800 – 6+400 awaits QS measurement. Both are held with me.');
+
+  const queue = card('Work queue', 'Activities assigned to me', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Activity</th><th data-k="s">Work front</th><th data-k="s">Vendor</th><th data-k="s">Priority</th>
+      <th data-k="s">Start</th><th data-k="s">Finish</th><th data-k="n">Progress</th><th data-k="s">Status</th></tr></thead>
+    <tbody>${mine.map(t=>`<tr data-row data-task="${t.id}" class="${t.st==='blocked'?'warn':''}">
+      <td class="nm"><b>${t.id}</b><span>${esc(t.n)}</span></td>
+      <td>${t.zone}</td><td>${t.v}</td><td>${pill(PRIO[t.pr],t.pr)}</td>
+      <td>${t.s}</td><td>${t.f}</td>
+      <td data-v="${t.prog}">${mtr(t.prog, t.st==='blocked'?'f-r':t.crit?'f-a':'f-b')}</td>
+      <td>${pill(t.st==='blocked'?'p-r':t.st==='today'?'p-b':t.st==='risk'?'p-a':t.st==='active'?'p-b':'p-s',
+        t.st==='today'?'Due today':t.st[0].toUpperCase()+t.st.slice(1))}</td></tr>`).join('')}
+    </tbody></table></div>`);
+
+  const vend = card('Vendor commercial & delivery view', 'Assigned fronts · value, deployment and evidence risk', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Vendor</th><th data-k="s">Work front</th><th data-k="n">Awarded scope</th><th data-k="n">Billed</th>
+      <th data-k="n">Done, not billed</th><th data-k="n">My 30-day BOQ value</th><th data-k="s">Deployment</th>
+      <th data-k="n">Rework</th><th data-k="s">Action</th></tr></thead>
+    <tbody>${[
+      {n:'Sri Sai Constructions',f:'Raw water main',cp:34,ca:33,rw:1.8},
+      {n:'Krishna Infra',f:'ELSR Thimmaguduru',cp:30,ca:28,rw:2.4},
+      {n:'Supreme Pipes',f:'Zone 1 — service connections',cp:24,ca:15,rw:6.2,bad:1},
+      {n:'Balaji Earthmovers',f:'Trench excavation',cp:8,ca:8,rw:1.1}
+    ].map(v=>{const c=Math.round(v.ca/v.cp*100),vf=VENDOR_FIN.find(x=>x.n===v.n), laVal=SITE_VALUE.filter(x=>TASKS.find(t=>t.id===x.id)?.v===v.n).reduce((a,x)=>a+x.value,0);
+      return `<tr data-row data-vendor="${esc(v.n)}" class="${v.bad?'warn':''}">
+        <td class="nm"><b>${v.n}</b></td><td>${v.f}</td>
+        <td class="n" data-v="${vf?.scope||0}">${vf?cr(vf.scope):'—'}</td><td class="n" data-v="${vf?.billed||0}">${vf?cr(vf.billed):'—'}</td>
+        <td class="n" data-v="${vf?.unbilled||0}">${vf?cr(vf.unbilled):'—'}</td><td class="n" data-v="${laVal}">${lakh(laVal)}</td>
+        <td data-v="${c}">${mtr(c, c>=95?'f-g':c>=85?'f-a':'f-r', v.ca+'/'+v.cp)}</td>
+        <td class="n" data-v="${v.rw}">${v.rw>4?`<span class="bd2">${v.rw}%</span>`:v.rw+'%'}</td>
+        <td>${v.bad?pill('p-r','Record shortfall today'):'<span class="sm">None</span>'}</td></tr>`;}).join('')}
+    </tbody></table></div>`, pill('p-a',cr(VENDOR_FIN.filter(x=>['Sri Sai Constructions','Krishna Infra','Supreme Pipes','Balaji Earthmovers'].includes(x.n)).reduce((a,x)=>a+x.unbilled,0))+' unbilled'),
+    'Commercial values come from the vendor register; 30-day values are mapped directly to BOQ rates and assigned activities.');
+
+  const docs = card('Documents outstanding', 'Drawings, inspections and checklists', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Document</th><th data-k="s">Type</th><th data-k="s">Held with</th><th data-k="s">Due</th><th data-k="s">Status</th></tr></thead>
+    <tbody>${DOCS.map(d=>`<tr data-row><td class="nm"><b>${d.n}</b></td><td>${d.k}</td>
+      <td>${d.own}</td><td>${d.due}</td><td>${pill(...DST[d.st])}</td></tr>`).join('')}</tbody></table></div>`);
+
+  const seLookAhead = lookAheadPlanner('se-la',mine,'Assigned site-engineer activities');
+  const siteValueDays=d=>SITE_VALUE.filter(x=>{const t=TASKS.find(t=>t.id===x.id);return t&&t.w<=LA_WEEKS[d];}).reduce((a,x)=>a+x.value,0);
+  const siteFinance = card('BOQ value in my look-ahead', 'Value exposure by rolling planning horizon',
+    financeKpis([
+      ['Next 7 days',lakh(siteValueDays(7)),'BOQ value of mapped activities','',7],
+      ['Next 15 days',lakh(siteValueDays(15)),'Includes valve-chamber works','',15],
+      ['Next 30 days',lakh(siteValueDays(30)),'Includes Ward 5 connections','',30],
+      ['Held by evidence',lakh(163.50),'Test witness + pre-pour checklist','wr','held']
+    ]), pill('p-s','BOQ without taxes'),
+    'This is BOQ value exposure, not earned or certified revenue. Payment requires measured quantities and accepted records.');
+  const valueRegister = card('BOQ value readiness register', 'Mapped assigned activities', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Activity</th><th data-k="s">Planned quantity</th><th data-k="n">BOQ rate</th><th data-k="n">Value exposure</th><th data-k="s">Evidence required</th><th data-k="s">BOQ reference</th><th data-k="s">Status</th></tr></thead>
+    <tbody>${SITE_VALUE.map(x=>{const t=TASKS.find(t=>t.id===x.id); return `<tr data-row data-task="${x.id}" class="${x.st==='Blocked'?'warn':''}">
+      <td class="nm"><b>${x.id}</b><span>${esc(t?.n||'Activity')}</span></td><td>${x.qty}</td><td class="n">${x.rate}</td>
+      <td class="n" data-v="${x.value}">${lakh(x.value)}</td><td>${x.evidence}</td><td class="sm">${x.ref}</td>
+      <td>${pill(x.st==='Blocked'||x.st==='Awaiting witness'?'p-r':x.st==='At risk'?'p-a':'p-b',x.st)}</td></tr>`;}).join('')}</tbody></table></div>`);
+
+  el('v-se').innerHTML =
+    `<div class="sec"><h2>Daily work console</h2><span>13 July · ${PRJ.n}</span></div>` + K
+    + prioritiesCard(SE_PRIORITIES, "Today's priorities", '13 July · in order of the working day',
+        'Timings are the point at which each item is lost. Selecting an item opens the underlying record.')
+    + `<div class="sec"><h2>Look-ahead planning</h2><span>My next 7, 15 and 30 days</span></div>` + seLookAhead
+    + `<div class="sec"><h2>Now · Next · Blocked</h2></div>`
+    + `<div class="g g3">${nowCard}${nextCard}${blockCard}</div>`
+    + `<div class="sec"><h2>Before leaving site</h2><span>Submissions due by 18:00</span></div>`
+    + `<div class="g g21">${submitCard}${card('Output — last 7 days','Pipe laid per day against target 220 m',
+        '<div class="bd"><div class="plot"><canvas id="se-q"></canvas></div></div>')}</div>`
+    + `<div class="sec"><h2>Commercial readiness</h2><span>Convert verified field work into billable value</span></div>`
+    + `<div class="g g12">${siteFinance}${valueRegister}</div>`
+    + `<div class="sec"><h2>Assigned fronts</h2><span>Select a stretch for its traceability record</span></div>`
+    + `<div class="g g21">${map}${docs}</div>`
+    + `<div class="sec"><h2>Work queue &amp; vendors</h2></div>` + queue
+    + vend
+    + card('Issues assigned to me','By status', kanban(myIss));
+
+  mk('se-q',{type:'bar',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Today'],datasets:[
+    {type:'line',label:'Target 220 m',data:Array(7).fill(220),borderColor:C.slate,borderWidth:2,pointRadius:0},
+    {type:'bar',label:'Laid',data:[196,224,240,208,232,180,132],
+     backgroundColor:[C.blue,C.blue,C.blue,C.blue,C.blue,C.amber,C.slate],...BAR,barThickness:22}
+  ]},options:{plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y} m`}}},
+    scales:{y:{...AX,beginAtZero:true,ticks:{...AX.ticks,callback:v=>v+' m'}},x:AX0}}});
+
+  buildMap('se-map','se-lg','se-tools',{seg:MINE, stx:x=>x.e==='R. Mehta'});
+  bindLookAhead('se-la',mine);
+}
+
+/* ---------------- 4 · VENDOR BILLING ---------------- */
+const BTREND={
+ '6':{l:['Feb','Mar','Apr','May','Jun','Jul'],s:[9,11,8,13,12,16],a:[7,10,7,11,9,6],r:[1,0,1,1,2,2]},
+ '12':{l:['Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul'],
+       s:[6,7,8,7,9,10,9,11,8,13,12,16],a:[5,6,7,6,8,8,7,10,7,11,9,6],r:[0,1,0,1,1,1,1,0,1,1,2,2]}
+};
+function drawBTrend(k){
+  const d=BTREND[k];
+  mk('bl-t',{type:'bar',data:{labels:d.l,datasets:[
+    {label:'Submitted',data:d.s,backgroundColor:C.slate,...BAR,barThickness:14},
+    {label:'Approved', data:d.a,backgroundColor:C.green,...BAR,barThickness:14},
+    {label:'Rejected', data:d.r,backgroundColor:C.red,  ...BAR,barThickness:14}
+  ]},options:{plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y} bills`}}},
+    scales:{y:{...AX,beginAtZero:true},x:AX0}}});
+}
+function viewBill(){
+  const c=k=>BILLS.filter(b=>b.st===k).length;
+  const K=`<div class="g g5">
+    ${kpi('Draft', c('draft'), 'not yet submitted', '', 'bills')}
+    ${kpi('Under verification', c('submitted')+c('verification'), 'quantities being checked', 'bl', 'bills')}
+    ${kpi('Awaiting approval', c('pm')+c('finance'), `₹${BILLS.filter(b=>['pm','finance'].includes(b.st)).reduce((a,b)=>a+b.amt,0).toFixed(1)} L`, 'wr', 'approvals')}
+    ${kpi('Approved', c('approved'), 'cleared for payment', 'ok', 'bills')}
+    ${kpi('Rejected', c('rejected'), 'quantities not substantiated', 'bd2', 'bills')}
+  </div>`;
+
+  const waiting=billsPend.slice().sort((a,b)=>(b.u==='h'?b.age/24:b.age)-(a.u==='h'?a.age/24:a.age));
+  const prio=waiting.slice(0,5).map(b=>({c:b.u==='d'&&b.age>=5, t:`${b.no} — ${b.v}`,
+    s:`₹${b.amt.toFixed(1)} L · ${b.w} · ${BST[b.st][1]}`, own:`${b.age} ${b.u}`, act:'bill', ref:b.no}));
+
+  const flow = card('Approval pipeline', 'Bill count at each stage', `
+    <div class="floww"><div class="flow">${PIPE.map((k,i)=>{
+      const n=BILLS.filter(b=>b.st===k).length;
+      return `<div class="st ${i<2?'done':i===3?'now':''}" data-dw="bills"><span class="n">${n}</span>
+        <b>${BST[k][1]}</b><small>${n} bill${n===1?'':'s'}</small></div>`;}).join('')}</div></div>
+    <div class="fn">Bills are generated from DPRs already approved by the site engineer. Rejection occurs where billed
+      quantities exceed approved quantities.</div>`);
+
+  const table = card('Vendor bills', `${BILLS.length} bills`, `<div class="tw"><table>
+    <thead><tr><th data-k="s">Bill</th><th data-k="s">Vendor</th><th data-k="n">Value</th>
+      <th data-k="s">Submitted</th><th data-k="n">Ageing</th><th data-k="s">Status</th></tr></thead>
+    <tbody>${BILLS.map(b=>`<tr data-row data-bill="${b.no}" class="${b.st==='rejected'||(b.u==='d'&&b.age>=5&&b.st!=='approved')?'warn':''}">
+      <td class="nm"><b>${b.no}</b><span>${b.w}</span></td><td>${b.v}</td>
+      <td class="n" data-v="${b.amt}">₹${b.amt.toFixed(1)} L</td><td>${b.sub}</td>
+      <td class="n" data-v="${b.u==='h'?b.age/24:b.age}">${b.age} ${b.u}</td>
+      <td>${pill(...BST[b.st])}</td></tr>`).join('')}</tbody></table></div>`, '',
+    'Selecting a bill opens its approval chain and the DPRs from which it was generated.');
+
+  const financePosition = card('BOQ and current billing position', 'Keep the contract baseline separate from bill workflow',
+    financeKpis([
+      ['Total BOQ value',cr(FIN.boqTotal),'Without taxes'],
+      ['Construction BOQ',cr(FIN.construction),'Execution-period scope'],
+      ['Bills in this register',cr(FIN.currentBills),`${BILLS.length} current bill records`],
+      ['Under review',cr(FIN.underReview),`${billsPend.length} bills in approval workflow`,'wr']
+    ]), pill('p-s','BOQ-backed baseline'),
+    'Certified, paid and retention-to-date require the official RA-bill/payment register and are intentionally not inferred from the BOQ.');
+  const vendorLedger = card('BOQ package baseline', 'Largest priced work packages', `<div class="tw"><table>
+    <thead><tr><th data-k="s">Work package</th><th data-k="n">BOQ value</th><th data-k="n">Share of total</th></tr></thead>
+    <tbody>${BOQ_PACKAGES.slice().sort((a,b)=>b.v-a.v).map(v=>`<tr data-row><td class="nm"><b>${v.n}</b></td>
+      <td class="n" data-v="${v.v}">${cr(v.v)}</td><td class="n" data-v="${v.v/FIN.boqTotal*100}">${(v.v/FIN.boqTotal*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>`, '',
+    'All package values reconcile to the BOQ total of ₹40.2705492 Cr without taxes.');
+
+  el('v-bill').innerHTML = K
+    + prioritiesCard(prio, 'Bills requiring action', 'Longest outstanding first',
+        'Bills beyond the 3-day approval SLA are marked critical. Selecting a bill opens its approval chain.')
+    + `<div class="sec"><h2>Financial control</h2><span>Certified value, payments and retention</span></div>`
+    + `<div class="g g21">${financePosition}${vendorLedger}</div>`
+    + `<div class="sec"><h2>Pipeline</h2></div>` + flow
+    + `<div class="sec"><h2>Bills</h2></div>` + table
+    + `<div class="sec"><h2>Trend</h2></div>`
+    + card('Billing trend','Submitted, approved and rejected',
+        '<div class="bd"><div class="plot"><canvas id="bl-t"></canvas></div></div>',
+        segCtl('bl-p',[['6','6 months'],['12','12 months']],'6'));
+
+  drawBTrend('6');
+  el('bl-p').onclick=e=>{const b=e.target.closest('button'); if(!b) return;
+    el('bl-p').querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); drawBTrend(b.dataset.p);};
+}
+
+/* ---------------- 5 · REPORTS ---------------- */
+function viewRep(){
+  const R=[
+   {n:'Daily progress report',   d:'Quantity executed, deployment, financial snapshot and issues, by work front.',f:'Daily · 18:00',k:'Daily'},
+   {n:'Weekly progress report',  d:'Programme against actual, milestone movement, look-ahead.',f:'Monday · 09:00',k:'Weekly'},
+   {n:'Monthly progress report', d:'Client submission. Milestones, progress curve, issue register.',f:'1st of month',k:'Monthly'},
+   {n:'Vendor performance report',d:'Deployment, output, rework, DPR quality and delay responses.',f:'Monthly',k:'Vendor'},
+   {n:'Issue register',          d:'Open, blocked and escalated items with ageing and ownership.',f:'On demand',k:'Issue'},
+   {n:'Bill status report',      d:'Every bill, its stage and ageing.',f:'Weekly',k:'Billing'},
+   {n:'BOQ financial summary',d:'BOQ total, construction and O&M split, package allocation and indicative progress value.',f:'Monthly',k:'Finance'},
+   {n:'30-day look-ahead value report',d:'BOQ value exposure for mapped activities in the 7, 15 and 30-day site plan.',f:'Weekly',k:'Look-ahead'}
+  ];
+  const hist=[
+   {n:'Monthly progress report — June',base:'Monthly progress report',by:'S. Rao',on:'01 Jul, 09:12',fmt:'PDF'},
+   {n:'Weekly progress report — W27',base:'Weekly progress report',by:'S. Rao',on:'07 Jul, 09:02',fmt:'PDF'},
+   {n:'Vendor performance report — Q2',base:'Vendor performance report',by:'Admin',on:'05 Jul, 16:40',fmt:'XLSX'},
+   {n:'Issue register — open items',base:'Issue register',by:'S. Rao',on:'10 Jul, 11:25',fmt:'XLSX'},
+   {n:'Daily progress report — 12 Jul',base:'Daily progress report',by:'R. Mehta',on:'12 Jul, 18:04',fmt:'PDF'},
+   {n:'Bill status report — W27',base:'Bill status report',by:'Admin',on:'08 Jul, 10:00',fmt:'PDF'},
+   {n:'BOQ financial summary — June',base:'BOQ financial summary',by:'Finance',on:'02 Jul, 12:10',fmt:'XLSX'}
+  ];
+  const sch=[
+   {n:'Daily progress report',who:'Site engineers',when:'Daily · 18:00',to:'PM, client representative',on:true},
+   {n:'Weekly progress report',who:'Project manager',when:'Monday · 09:00',to:'Management, client',on:true},
+   {n:'Monthly progress report',who:'Project manager',when:'1st · 09:00',to:'Client, AIIB',on:true},
+   {n:'Vendor performance report',who:'System',when:'Monthly',to:'Management, contracts',on:false},
+   {n:'BOQ financial summary',who:'Finance',when:'Monthly · 2nd',to:'Management, client',on:true},
+   {n:'30-day look-ahead value report',who:'Project manager',when:'Friday · 16:00',to:'Finance, management',on:true}
+  ];
+  el('v-rep').innerHTML =
+    `<div class="sec"><h2>Generate</h2><span>Compiled from live execution records — select Preview to see the document</span></div>`
+    + `<div class="g g3">${R.map(r=>`<div class="card">
+        <div class="hd"><h3>${r.n}</h3><div class="r">${pill('p-s',r.k)}</div></div>
+        <div class="bd"><div style="font-size:12.5px;color:var(--ink-2)">${r.d}</div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn pri2" type="button" data-rep="${r.n}">Preview</button>
+            <button class="btn" type="button" data-rep="${r.n}">Generate PDF</button>
+            <button class="btn" type="button">Schedule</button></div></div>
+        <div class="fn">Frequency: ${r.f}</div></div>`).join('')}</div>`
+    + `<div class="g g2">
+        ${card('Export history','Last 30 days',`<div class="tw"><table>
+          <thead><tr><th data-k="s">Report</th><th data-k="s">Generated by</th><th data-k="s">Date</th><th data-k="s">Format</th></tr></thead>
+          <tbody>${hist.map(h=>`<tr data-row data-rep="${h.base}"><td class="nm"><b>${h.n}</b></td><td>${h.by}</td>
+            <td>${h.on}</td><td>${pill('p-s',h.fmt)}</td></tr>`).join('')}</tbody></table></div>`)}
+        ${card('Scheduled reports','Distributed automatically',`<div class="tw"><table>
+          <thead><tr><th data-k="s">Report</th><th data-k="s">Prepared by</th><th data-k="s">Frequency</th><th data-k="s">Distribution</th><th data-k="s">Status</th></tr></thead>
+          <tbody>${sch.map(s=>`<tr data-row><td class="nm"><b>${s.n}</b></td><td>${s.who}</td><td>${s.when}</td>
+            <td class="sm">${s.to}</td><td>${pill(s.on?'p-g':'p-s',s.on?'Active':'Paused')}</td></tr>`).join('')}
+          </tbody></table></div>`)}
+      </div>`;
+}
+
+/* =====================================================================
+   REPORT PREVIEWS — real documents, compiled from the same records the
+   dashboards read. Nothing here is re-keyed.
+   ===================================================================== */
+const RS={Critical:'st-r',High:'st-a',Medium:'st-b',Low:'st-s'};
+const RMS={done:['st-g','Achieved'],risk:['st-a','At risk'],overdue:['st-r','Overdue'],upcoming:['st-b','Upcoming']};
+const RBS={draft:['st-s','Draft'],submitted:['st-b','Submitted'],verification:['st-b','Under verification'],
+  pm:['st-a','Awaiting PM'],finance:['st-a','With finance'],approved:['st-g','Approved'],rejected:['st-r','Rejected']};
+
+const head=(title,no,date)=>`
+  <div class="lh"><div class="mk">S</div>
+    <div><h1>${title}</h1>
+      <div class="sub">${PRJ.n} · ${PRJ.client}</div>
+      <div class="sub">${PRJ.loc}</div></div>
+    <div class="rt"><b>${no}</b><br>${date}<br>Week ${PRJ.wk} of ${PRJ.totalWk}</div>
+  </div>`;
+const sig=(a,b,c)=>`<div class="sig">
+  <div><b>${a[0]}</b><span>${a[1]}</span></div>
+  <div><b>${b[0]}</b><span>${b[1]}</span></div>
+  <div><b>${c[0]}</b><span>${c[1]}</span></div></div>`;
+const foot=n=>`<div class="ft"><span>Generated by Shivik from the BOQ, approved DPRs, activity progress, the issue register and vendor bills.</span>
+  <span>Page 1 of ${n}</span></div>`;
+
+const REPORTS={
+ 'Daily progress report':()=>head('Daily Progress Report','DPR/26/0193','12 July 2026')+`
+   <h2>Summary</h2>
+   <div class="kvs">
+     <div><span>Physical progress</span><b>${PRJ.act}%</b></div>
+     <div><span>Programme</span><b>${PRJ.plan}%</b></div>
+     <div><span>Workforce on site</span><b>218 / 240</b></div>
+     <div><span>Weather</span><b>Fair</b></div>
+   </div>
+   <h2>Work executed — by front</h2>
+   <table><thead><tr><th>Activity</th><th>Location</th><th>Unit</th><th>Today</th><th>Cumulative</th><th>Crew</th><th>Progress</th></tr></thead>
+   <tbody>
+     <tr><td>Laying &amp; jointing 300 mm DI main</td><td>CH 6+400 – 6+640</td><td>m</td><td class="n">132</td><td class="n">6,532</td><td class="n">12</td><td class="n">55%</td></tr>
+     <tr><td>Hydrostatic testing</td><td>CH 5+200 – 5+800</td><td>m</td><td class="n">600</td><td class="n">7,100</td><td class="n">4</td><td class="n">20%</td></tr>
+     <tr><td>ELSR Thimmaguduru — staging lift 4</td><td>Zone 1</td><td>cum</td><td class="n">0</td><td class="n">142.6</td><td class="n">18</td><td class="n">8%</td></tr>
+     <tr><td>House service connections</td><td>Zone 1, Ward 4</td><td>nos</td><td class="n">7</td><td class="n">608</td><td class="n">15</td><td class="n">39%</td></tr>
+     <tr><td>Coffer dam — desilting</td><td>Sunkesula</td><td>cum</td><td class="n">380</td><td class="n">5,206</td><td class="n">27</td><td class="n">46%</td></tr>
+   </tbody></table>
+   <div class="note"><b>Shortfall:</b> coffer dam desilting achieved 380 cum against 520 cum required to meet the monsoon
+     milestone. Cumulative shortfall to date 1,842 cum.</div>
+   <h2>Deployment — by vendor</h2>
+   <table><thead><tr><th>Vendor</th><th>Committed</th><th>Deployed</th><th>Variance</th><th>Remarks</th></tr></thead>
+   <tbody>${VENDORS.filter(v=>v.cp).map(v=>`<tr><td>${v.n}</td><td class="n">${v.cp}</td><td class="n">${v.ca}</td>
+     <td class="n">${v.ca-v.cp}</td><td>${v.ca<v.cp*0.85?'<span class="st st-r">Below commitment</span>':'—'}</td></tr>`).join('')}
+   </tbody></table>
+   <h2>Financial snapshot — cumulative</h2>
+   <div class="kvs">
+     <div><span>Total BOQ</span><b>${cr(FIN.boqTotal)}</b></div>
+     <div><span>Construction scope</span><b>${cr(FIN.construction)}</b></div>
+     <div><span>Indicative executed</span><b>${cr(FIN.indicativeActual)}</b></div>
+     <div><span>Billed to client</span><b>${cr(FIN.clientBilled)}</b></div>
+     <div><span>Cash received</span><b>${cr(FIN.clientReceived)}</b></div>
+     <div><span>Today's mapped BOQ value</span><b>${lakh(SITE_VALUE.filter(x=>TASKS.find(t=>t.id===x.id)?.w===0).reduce((a,x)=>a+x.value,0))}</b></div>
+   </div>
+   <div class="note">Daily BOQ value is activity exposure, not certified revenue. Certification and payment require accepted measurements and supporting records.</div>
+   <h2>Issues raised today</h2>
+   <table><thead><tr><th>Ref</th><th>Issue</th><th>Priority</th><th>Responsible</th></tr></thead>
+   <tbody>${ISSUES.filter(i=>i.age<=5&&i.st!=='resolved').map(i=>`<tr><td>${i.id}</td><td>${i.t}</td>
+     <td><span class="st ${RS[i.pr]}">${i.pr}</span></td><td>${i.own}</td></tr>`).join('')}</tbody></table>
+   ${sig(['R. Mehta','Site Engineer · prepared'],['S. Rao','Project Manager · approved'],['—','Client representative'])}
+   ${foot(1)}`,
+
+ 'Weekly progress report':()=>head('Weekly Progress Report','WPR/26/W28','06 – 12 July 2026')+`
+   <h2>Progress</h2>
+   <div class="kvs">
+     <div><span>Actual</span><b>${PRJ.act}%</b></div>
+     <div><span>Programme</span><b>${PRJ.plan}%</b></div>
+     <div><span>Variance</span><b style="color:#a83232">${SV}%</b></div>
+     <div><span>Gained this week</span><b>+0.7%</b></div>
+   </div>
+   <div class="note">The programme variance has widened by 0.3 points this week. Three work fronts are behind:
+     ${FRONT_BEHIND.map(f=>f.n).join(', ')}.</div>
+   <h2>Financial control</h2>
+   <div class="kvs">
+     <div><span>Total BOQ</span><b>${cr(FIN.boqTotal)}</b></div>
+     <div><span>Programme-equivalent value</span><b>${cr(FIN.indicativePlan)}</b></div>
+     <div><span>Indicative executed</span><b>${cr(FIN.indicativeActual)}</b></div>
+     <div><span>Value recovery gap</span><b style="color:#9a670d">${cr(FIN.valueGap)}</b></div>
+     <div><span>Billed to client</span><b>${cr(FIN.clientBilled)}</b></div>
+     <div><span>Cash received</span><b>${cr(FIN.clientReceived)}</b></div>
+     <div><span>Client receivable</span><b>${cr(FIN.clientReceivable)}</b></div>
+     <div><span>Paid to contractors</span><b>${cr(FIN.contractorPaid)}</b></div>
+   </div>
+   <h2>Vendor commercial position</h2>
+   <table><thead><tr><th>Vendor</th><th>Awarded scope</th><th>Billed</th><th>Done, not billed</th><th>Commercial status</th></tr></thead>
+   <tbody>${VENDOR_FIN.map(v=>`<tr><td>${v.n}</td><td class="n">${cr(v.scope)}</td><td class="n">${cr(v.billed)}</td>
+     <td class="n">${cr(v.unbilled)}</td><td>${v.unbilled>=.5?'<span class="st st-a">Billing action required</span>':'<span class="st st-s">Within cycle</span>'}</td></tr>`).join('')}</tbody></table>
+   <div class="note">Scope is sourced from the BOQ without taxes. Billed, received and contractor-paid values are from the project finance register as at 11 July 2026.</div>
+   <h2>Progress by work front</h2>
+   <table><thead><tr><th>Work front</th><th>Programme</th><th>Actual</th><th>Variance</th><th>Status</th></tr></thead>
+   <tbody>${FRONTS.map(f=>{const v=f.act-f.plan;
+     return `<tr><td>${f.n}</td><td class="n">${f.plan}%</td><td class="n">${f.act}%</td>
+       <td class="n">${v>=0?'+':''}${v.toFixed(0)}%</td>
+       <td><span class="st ${v>=0?'st-g':v<=-5?'st-r':'st-a'}">${v>=0?'On programme':Math.abs(v)+' pts behind'}</span></td></tr>`;}).join('')}
+   </tbody></table>
+   <h2>Milestone movement</h2>
+   <table><thead><tr><th>Milestone</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead>
+   <tbody>${MILESTONES.map(m=>`<tr><td>${m.n}</td><td>${m.own}</td><td>${m.due}</td>
+     <td><span class="st ${RMS[m.st][0]}">${RMS[m.st][1]}</span></td></tr>`).join('')}</tbody></table>
+   <h2>Look-ahead — next 7 days</h2>
+   <table><thead><tr><th>Activity</th><th>Start</th><th>Constraint</th><th>Responsible</th></tr></thead>
+   <tbody>${TASKS.filter(t=>t.w<=1).map(t=>`<tr><td>${t.id} — ${t.n}</td><td>${t.s}</td>
+     <td>${t.block==='—'?'None':'<span class="st st-r">'+t.block+'</span>'}</td><td>${t.o}</td></tr>`).join('')}
+   </tbody></table>
+   <h2>Critical issues</h2>
+   <table><thead><tr><th>Ref</th><th>Issue</th><th>Ageing</th><th>Impact</th></tr></thead>
+   <tbody>${critIss.map(i=>`<tr><td>${i.id}</td><td>${i.t}</td><td class="n">${i.age} d</td><td>${i.blocks}</td></tr>`).join('')}
+   </tbody></table>
+   ${sig(['S. Rao','Project Manager'],['—','Client representative'],['—','PMC'])}
+   ${foot(2)}`,
+
+ 'Monthly progress report':()=>head('Monthly Progress Report','MPR/26/06','June 2026 · client submission')+`
+   <h2>Executive summary</h2>
+   <div class="note">Physical progress at the close of the reporting month stands at <b>${PRJ.act}%</b> against a
+     programme of <b>${PRJ.plan}%</b>, a variance of <b>${SV}%</b>. ${FRONT_BEHIND.length} of ${FRONTS.length} work
+     fronts are behind programme. ${msRisk.length} of ${MILESTONES.length} milestones are at risk or overdue.
+     ${critIss.length} critical issues remain open, of which the land corridor at CH 8+900 and the coffer dam
+     desilting rate carry the greatest programme consequence.</div>
+   <div class="kvs">
+     <div><span>Physical</span><b>${PRJ.act}%</b></div>
+     <div><span>Variance</span><b style="color:#a83232">${SV}%</b></div>
+     <div><span>Milestones at risk</span><b>${msRisk.length}</b></div>
+     <div><span>Critical issues</span><b>${critIss.length}</b></div>
+   </div>
+   <h2>Network status — pipeline</h2>
+   <table><thead><tr><th>Stage</th><th>Length</th><th>Share of network</th></tr></thead>
+   <tbody>${ORDER.map(k=>{const v=SEG.filter(s=>s.s===k).reduce((a,s)=>a+s.km,0);
+     return v?`<tr><td>${ST[k].label}</td><td class="n">${v.toFixed(1)} km</td>
+       <td class="n">${Math.round(v/TOTKM*100)}%</td></tr>`:'';}).join('')}
+     <tr><td><b>Total</b></td><td class="n"><b>${TOTKM.toFixed(1)} km</b></td><td class="n"><b>100%</b></td></tr>
+   </tbody></table>
+   <div class="note">${GAP.toFixed(1)} km is executed but not yet billed — 0.9 km of which has failed hydrostatic
+     testing and requires rectification.</div>
+   <h2>Milestones</h2>
+   <table><thead><tr><th>Milestone</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead>
+   <tbody>${MILESTONES.map(m=>`<tr><td>${m.n}</td><td>${m.own}</td><td>${m.due}</td>
+     <td><span class="st ${RMS[m.st][0]}">${RMS[m.st][1]}</span></td></tr>`).join('')}</tbody></table>
+   <h2>Issue register — open</h2>
+   <table><thead><tr><th>Ref</th><th>Issue</th><th>Priority</th><th>Responsible</th><th>Ageing</th></tr></thead>
+   <tbody>${openIss.map(i=>`<tr><td>${i.id}</td><td>${i.t}</td>
+     <td><span class="st ${RS[i.pr]}">${i.pr}</span></td><td>${i.own}</td><td class="n">${i.age} d</td></tr>`).join('')}
+   </tbody></table>
+   ${sig(['S. Rao','Project Manager'],['—','Client representative'],['—','AIIB'])}
+   ${foot(3)}`,
+
+ 'Vendor performance report':()=>head('Vendor Performance Report','VPR/26/Q2','Quarter ended June 2026')+`
+   <h2>Basis of assessment</h2>
+   <div class="note">Scores are derived from site execution records — deployment against contractual commitment,
+     DPR quality (the proportion of reported quantities substantiated by photographs, GPS and automated validation),
+     and rework. Commercial values come from the project vendor register as at 11 Jul 2026.</div>
+   <h2>Assessment</h2>
+   <table><thead><tr><th>Vendor</th><th>Scope</th><th>Awarded value</th><th>Billed</th><th>Done, not billed</th><th>Progress</th><th>Programme</th><th>Deployment</th>
+     <th>Rework</th><th>DPR quality</th><th>Score</th></tr></thead>
+   <tbody>${VENDORS.map(v=>{const b=v.prog-v.plan,vf=VENDOR_FIN.find(x=>x.n===v.n);
+     return `<tr><td><b>${v.n}</b></td><td>${v.t}</td><td class="n">${vf?cr(vf.scope):'—'}</td><td class="n">${vf?cr(vf.billed):'—'}</td><td class="n">${vf?cr(vf.unbilled):'—'}</td><td class="n">${v.prog}%</td><td class="n">${v.plan}%</td>
+       <td class="n">${v.ca}/${v.cp}</td><td class="n">${v.rw!==null?v.rw+'%':'—'}</td><td class="n">${v.dq}%</td>
+       <td class="n"><b>${v.sc?v.sc.toFixed(1):'—'}</b></td></tr>`;}).join('')}
+   </tbody></table>
+   <h2>Deficiencies</h2>
+   <table><thead><tr><th>Vendor</th><th>Finding</th><th>Action</th></tr></thead>
+   <tbody>
+     <tr><td>Supreme Pipes</td><td>Deployment 33 against 46 committed. Rework 6.2%, above the 4% threshold.
+       A 0.9 km stretch has failed hydrostatic testing on two attempts.</td>
+       <td><span class="st st-r">Deficiency notice issued · recovery plan overdue</span></td></tr>
+     <tr><td>Balaji Earthmovers</td><td>Coffer dam output 380 cum/day against 520 cum/day required.
+       Deployment satisfactory; the shortfall is one of plant and method.</td>
+       <td><span class="st st-a">Additional plant to be authorised</span></td></tr>
+   </tbody></table>
+   ${sig(['S. Rao','Project Manager'],['—','Contracts'],['—','Management'])}
+   ${foot(1)}`,
+
+ 'Issue register':()=>head('Issue Register','IR/26/0713','As at 13 July 2026')+`
+   <div class="kvs">
+     <div><span>Open</span><b>${openIss.length}</b></div>
+     <div><span>Critical</span><b>${critIss.length}</b></div>
+     <div><span>Blocked</span><b>${ISSUES.filter(i=>i.st==='blocked').length}</b></div>
+     <div><span>Escalated</span><b>${ISSUES.filter(i=>i.st==='escalated').length}</b></div>
+   </div>
+   <h2>Register</h2>
+   <table><thead><tr><th>Ref</th><th>Issue</th><th>Priority</th><th>Responsible</th><th>Vendor</th>
+     <th>Raised</th><th>Target</th><th>Impact</th><th>Status</th></tr></thead>
+   <tbody>${ISSUES.map(i=>`<tr><td>${i.id}</td><td>${i.t}</td>
+     <td><span class="st ${RS[i.pr]}">${i.pr}</span></td><td>${i.own}</td><td>${i.v}</td>
+     <td class="n">${i.age} d ago</td><td>${i.due}</td><td>${i.blocks}</td>
+     <td><span class="st ${i.st==='resolved'?'st-g':i.st==='open'?'st-b':'st-r'}">${i.st}</span></td></tr>`).join('')}
+   </tbody></table>
+   ${sig(['S. Rao','Project Manager'],['—','PMC'],['—','Client'])}
+   ${foot(1)}`,
+
+ 'Bill status report':()=>head('Bill Status Report','BSR/26/W28','As at 13 July 2026')+`
+   <div class="kvs">
+     <div><span>Bills in system</span><b>${BILLS.length}</b></div>
+     <div><span>Pending</span><b>${billsPend.length}</b></div>
+     <div><span>Value pending</span><b>₹${billsPend.reduce((a,b)=>a+b.amt,0).toFixed(1)} L</b></div>
+     <div><span>Rejected</span><b>${BILLS.filter(b=>b.st==='rejected').length}</b></div>
+   </div>
+   <h2>Bills</h2>
+   <table><thead><tr><th>Bill</th><th>Vendor</th><th>Work</th><th>Value</th><th>Submitted</th><th>Ageing</th><th>Stage</th></tr></thead>
+   <tbody>${BILLS.map(b=>`<tr><td>${b.no}</td><td>${b.v}</td><td>${b.w}</td>
+     <td class="n">₹${b.amt.toFixed(1)} L</td><td>${b.sub}</td><td class="n">${b.age} ${b.u}</td>
+     <td><span class="st ${RBS[b.st][0]}">${RBS[b.st][1]}</span></td></tr>`).join('')}
+   </tbody></table>
+   <div class="note">Bills are generated from DPRs already approved by the site engineer. VB/26/036 was rejected
+     because billed quantities exceeded approved quantities by 6.2%.</div>
+   ${sig(['S. Rao','Project Manager'],['—','Finance'],['—','Client'])}
+   ${foot(1)}`,
+
+ 'BOQ financial summary':()=>head('BOQ Financial Summary','BFS/26/07','As at 13 July 2026')+`
+   <h2>BOQ baseline — without taxes</h2>
+   <div class="kvs">
+     <div><span>Total BOQ</span><b>${cr(FIN.boqTotal)}</b></div>
+     <div><span>Construction</span><b>${cr(FIN.construction)}</b></div>
+     <div><span>Seven-year O&amp;M</span><b>${cr(FIN.om)}</b></div>
+     <div><span>Priced line items</span><b>516</b></div>
+   </div>
+   <h2>Finance achieved — project register</h2>
+   <div class="kvs">
+     <div><span>Billed to client</span><b>${cr(FIN.clientBilled)}</b></div>
+     <div><span>Cash received</span><b>${cr(FIN.clientReceived)}</b></div>
+     <div><span>Client receivable</span><b>${cr(FIN.clientReceivable)}</b></div>
+     <div><span>Paid to contractors</span><b>${cr(FIN.contractorPaid)}</b></div>
+   </div>
+   <h2>Progress-value bridge</h2>
+   <table><thead><tr><th>Measure</th><th>Value</th><th>Basis</th><th>Remarks</th></tr></thead><tbody>
+     <tr><td>Indicative value at actual progress</td><td class="n">${cr(FIN.indicativeActual)}</td><td class="n">${PRJ.act}% × construction BOQ</td><td>Not a certified value</td></tr>
+     <tr><td>Programme-equivalent value</td><td class="n">${cr(FIN.indicativePlan)}</td><td class="n">${PRJ.plan}% × construction BOQ</td><td>Planned position</td></tr>
+     <tr><td>Value recovery gap</td><td class="n">${cr(FIN.valueGap)}</td><td class="n">${Math.abs(SV)} points</td><td>Physical variance translated at BOQ value</td></tr>
+     <tr><td>Current bill register</td><td class="n">${cr(FIN.currentBills)}</td><td class="n">${BILLS.length} bills</td><td>Dashboard bill records, separate from BOQ</td></tr>
+   </tbody></table>
+   <h2>Package allocation</h2>
+   <table><thead><tr><th>Work package</th><th>BOQ value</th><th>Share</th><th>Recorded progress</th><th>Indicative value</th></tr></thead>
+   <tbody>${BOQ_PACKAGES.map(v=>`<tr><td>${v.n}</td><td class="n">${cr(v.v)}</td><td class="n">${(v.v/FIN.boqTotal*100).toFixed(1)}%</td>
+     <td class="n">${v.act}%</td><td class="n">${cr(v.v*v.act/100)}</td></tr>`).join('')}</tbody></table>
+   <div class="note">Scope source: GUDUR-AIIB BOQ.xlsx, Gudur sheet, column H. Billed, received and contractor-paid values: project finance register as at 11 Jul 2026.</div>
+   ${sig(['S. Rao','Project Manager'],['—','Finance'],['—','Client'])}
+   ${foot(1)}`,
+
+ '30-day look-ahead value report':()=>head('30-Day Look-Ahead Value Report','LVR/26/W28','13 July – 11 August 2026')+`
+   <div class="kvs">
+     <div><span>Next 7 days</span><b>${lakh(SITE_VALUE.filter(x=>(TASKS.find(t=>t.id===x.id)?.w??99)<=1).reduce((a,x)=>a+x.value,0))}</b></div>
+     <div><span>Next 15 days</span><b>${lakh(SITE_VALUE.filter(x=>(TASKS.find(t=>t.id===x.id)?.w??99)<=2).reduce((a,x)=>a+x.value,0))}</b></div>
+     <div><span>Next 30 days</span><b>${lakh(SITE_VALUE.filter(x=>(TASKS.find(t=>t.id===x.id)?.w??99)<=4).reduce((a,x)=>a+x.value,0))}</b></div>
+     <div><span>Activities mapped</span><b>${SITE_VALUE.length}</b></div>
+   </div>
+   <h2>Mapped activity values</h2>
+   <table><thead><tr><th>Activity</th><th>Window</th><th>Planned quantity</th><th>BOQ rate</th><th>Value exposure</th><th>Evidence gate</th><th>Source</th></tr></thead><tbody>
+     ${SITE_VALUE.map(x=>{const t=TASKS.find(t=>t.id===x.id),win=t.w<=1?'7 days':t.w<=2?'15 days':'30 days';return `<tr><td>${x.id} — ${t.n}</td><td>${win}</td><td>${x.qty}</td><td class="n">${x.rate}</td><td class="n">${lakh(x.value)}</td><td>${x.evidence}</td><td>${x.ref}</td></tr>`;}).join('')}
+   </tbody></table>
+   <div class="note">Values are BOQ exposure for mapped activities, not cash flow, revenue, certification or payment. Source: GUDUR-AIIB BOQ.xlsx.</div>
+   ${sig(['S. Rao','Project Manager'],['—','Finance'],['—','Management'])}
+   ${foot(1)}`
+};
+
+const rptw=el('rpt');
+function showReport(name){
+  const f=REPORTS[name];
+  el('rpt-t').textContent=name+' — preview';
+  el('rpt-p').innerHTML = f ? f() : '<div class="note">No template.</div>';
+  rptw.classList.add('on');
+  rptw.scrollTop=0;
+}
+function closeReport(){ rptw.classList.remove('on'); }
+el('rpt-x').onclick=closeReport;
+rptw.onclick=e=>{ if(e.target===rptw) closeReport(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeReport(); } });
+window.showReport=showReport;
+
+/* ===================== routing ===================== */
+const VIEWS={md:viewMD,pm:viewPM,se:viewSE,bill:viewBill,rep:viewRep};
+const TITLES={
+  md:['Management','Project health, decisions required and network status.'],
+  pm:['Project Manager','Programme, look-ahead, vendors, issues and approvals.'],
+  se:['Site Engineer','Daily work console — now, next, blocked, and what must be submitted.'],
+  bill:['Vendor Billing','Bill status, approval pipeline and ageing.'],
+  rep:['Reports','Generate, schedule and export.']
+};
+const HERO={
+  md:['A single view of delivery risk','See what is moving, what is slipping, and where management action will change the programme.'],
+  pm:['Keep the programme moving','Connect the look-ahead plan, vendor performance, constraints, approvals and field evidence.'],
+  se:["Today’s field execution, in order",'Focus the site team on ready work, live blockers, inspections and the records needed before close of day.'],
+  bill:['Move verified work to payment','Track every vendor bill from DPR evidence through measurement, review, approval and payment readiness.'],
+  rep:['Turn project data into decisions','Generate consistent, audit-ready views for daily reviews, client reporting and commercial control.']
+};
+function hero(view){
+  const h=HERO[view];
+  return `<div class="command-hero hero-${view}">
+    <div class="hero-copy">
+      <div class="hero-eyebrow"><i></i> Live project control · Week ${PRJ.wk} of ${PRJ.totalWk}</div>
+      <h2>${h[0]}</h2><p>${h[1]}</p>
+      <div class="hero-tags"><span>BOQ ${cr(FIN.boqTotal)} · without taxes</span><span>AIIB funded</span><span>Gudur, Andhra Pradesh</span><span>Contract Jan 2025 – Dec 2026</span></div>
+    </div>
+    <div class="hero-status" aria-label="Overall project progress ${PRJ.act} percent">
+      <div class="hero-ring" style="--progress:${PRJ.act}%"><b>${PRJ.act}%</b></div>
+      <div class="hero-stat"><b>Physical progress</b><span>Programme ${PRJ.plan}%</span><em>${Math.abs(SV)} pts behind plan</em></div>
+    </div>
+  </div>`;
+}
+
+const LA_WEEKS={7:1,15:2,30:4};
+function lookAheadPlanner(id,list,audience){
+  const rows=d=>list.filter(t=>t.w<=LA_WEEKS[d]);
+  return card('Dedicated look-ahead plan', `${audience} · readiness, constraints and ownership`,
+    `<div class="la-switch"><div>${segCtl(id+'-period',[[7,'Next 7 days'],[15,'Next 15 days'],[30,'Next 30 days']],7)}</div>
+      <span class="sm" id="${id}-summary">${rows(7).length} activities · ${rows(7).filter(t=>t.st==='blocked').length} blocked</span></div>
+     <div id="${id}-body">${lookAhead(rows(7))}</div>`,
+    pill('p-s','Rolling plan'),
+    'The plan expands without leaving the page. Activities remain linked to their readiness, constraint, owner and vendor record.');
+}
+function bindLookAhead(id,list){
+  const ctl=el(id+'-period'), body=el(id+'-body'), summary=el(id+'-summary');
+  if(!ctl||!body) return;
+  ctl.onclick=e=>{const b=e.target.closest('button'); if(!b) return;
+    ctl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    const d=Number(b.dataset.p), rows=list.filter(t=>t.w<=LA_WEEKS[d]);
+    body.innerHTML=lookAhead(rows); summary.textContent=`${rows.length} activities · ${rows.filter(t=>t.st==='blocked').length} blocked`;
+    labelCells(body);
+  };
+}
+
+function financeKpis(items){
+  return `<div class="bd"><div class="g g4 fin-kpis" style="margin:0">${items.map(x=>{
+    const clickable=x[4]!==undefined, tag=clickable?'button':'div';
+    return `<${tag}${clickable?' type="button"':''} class="fin-kpi${clickable?' fin-kpi-action':''}"${clickable?` data-la-fin="${x[4]}" aria-label="Open details for ${esc(x[0])}"`:''}><span>${x[0]}</span><b class="${x[3]||''}">${x[1]}</b><small>${x[2]||''}</small></${tag}>`;
+  }).join('')}</div></div>`;
+}
+function lookAheadFinance(kind){
+  const held=kind==='held', days=held?0:Number(kind);
+  const rows=held
+    ? SITE_VALUE.filter(x=>x.st==='Awaiting witness'||x.st==='Blocked')
+    : SITE_VALUE.filter(x=>{const t=TASKS.find(t=>t.id===x.id);return t&&t.w<=LA_WEEKS[days];});
+  const total=rows.reduce((sum,x)=>sum+x.value,0);
+  const title=held?'BOQ value held by evidence':`BOQ value — next ${days} days`;
+  openDW(title,`
+    <div class="kv"><span class="k">Total value exposure</span><span class="v"><b>${lakh(total)}</b></span></div>
+    <div class="kv"><span class="k">Mapped activities</span><span class="v">${rows.length}</span></div>
+    <div class="sec" style="margin:18px 0 8px"><h2>${held?'Evidence-gated records':'Contributing activities'}</h2></div>
+    <div class="tw"><table><thead><tr><th>Activity</th><th>Planned quantity</th><th class="n">Value exposure</th><th>Evidence required</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(x=>{const t=TASKS.find(t=>t.id===x.id);return `<tr data-row data-task="${x.id}"><td class="nm"><b>${x.id}</b><span>${esc(t?.n||'Activity')}</span></td><td>${x.qty}</td><td class="n">${lakh(x.value)}</td><td>${x.evidence}</td><td>${pill(x.st==='Blocked'||x.st==='Awaiting witness'?'p-r':x.st==='At risk'?'p-a':'p-b',x.st)}</td></tr>`;}).join('')}</tbody>
+    </table></div>
+    <div class="sm" style="margin-top:12px;color:var(--muted)">BOQ value exposure only; certification and payment require accepted measurements and supporting records.</div>`);
+}
+let view='md';
+function assertLayout(root){
+  const bad = root.querySelectorAll('.card .sec, .card > .card');
+  if(bad.length) console.error('LAYOUT: %d card(s) swallowed following content — a component returned unbalanced HTML', bad.length, bad);
+  return bad.length;
+}
+function render(){
+  killCharts();
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  el('vt').textContent=TITLES[view][0];
+  el('vl').textContent=TITLES[view][1];
+  el('v-'+view).classList.add('on');   /* visible BEFORE charts build, or canvases measure zero */
+  VIEWS[view]();
+  sortable(el('v-'+view));
+  assertLayout(el('v-'+view));
+  el('foot').textContent =
+    'Shivik · Gudur Water Supply Scheme. BOQ values are sourced from GUDUR-AIIB BOQ.xlsx (without taxes); execution and finance-register values remain illustrative until connected to official live records.';
+  history.replaceState(null,'','#'+view);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+el('c-md').textContent  = DECISIONS.length;
+el('c-pm').textContent  = openIss.length;
+el('c-se').textContent  = TASKS.filter(t=>t.o==='R. Mehta'&&t.w===0).length;
+el('c-bill').textContent= billsPend.length;
+/* off-canvas navigation — on a phone the sidebar is the only way to switch dashboard */
+const side=document.querySelector('.side'), navscrim=el('navscrim'), burger=el('burger');
+function openNav(){ side.classList.add('open'); navscrim.classList.add('on'); burger.setAttribute('aria-expanded','true'); }
+function closeNav(){ side.classList.remove('open'); navscrim.classList.remove('on'); burger.setAttribute('aria-expanded','false'); }
+burger.onclick=()=>side.classList.contains('open')?closeNav():openNav();
+navscrim.onclick=closeNav;
+window.addEventListener('resize',()=>{ if(innerWidth>900) closeNav(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeNav(); });
+
+el('nav').onclick=e=>{const b=e.target.closest('.nv'); if(b){view=b.dataset.v; closeNav(); render();}};
+
+el('f-search').oninput=e=>{
+  const q=e.target.value.trim().toLowerCase();
+  if(q.length<2) return;
+  const hits=[
+    ...TASKS.filter(t=>(t.n+t.id).toLowerCase().includes(q)).map(t=>({k:'Activity',t:t.id+' — '+t.n,go:()=>task(t.id)})),
+    ...ISSUES.filter(i=>(i.t+i.id).toLowerCase().includes(q)).map(i=>({k:'Issue',t:i.id+' — '+i.t,go:()=>issue(i.id)})),
+    ...BILLS.filter(b=>(b.no+b.v).toLowerCase().includes(q)).map(b=>({k:'Bill',t:b.no+' — '+b.v,go:()=>bill(b.no)})),
+    ...VENDORS.filter(v=>v.n.toLowerCase().includes(q)).map(v=>({k:'Vendor',t:v.n,go:()=>vendor(v.n)})),
+    ...SEG.filter(s=>(s.id+s.ch).toLowerCase().includes(q)).map(s=>({k:'Stretch',t:s.id+' — '+s.ch,go:()=>stretch(s.id)}))
+  ].slice(0,12);
+  if(!hits.length) return;
+  window.__h=hits;
+  openDW(`Search — “${e.target.value}”`, hits.map((h,i)=>
+    `<div class="kv" style="cursor:pointer" onclick="window.__h[${i}].go()">
+      <span class="k">${h.k}</span><span class="v lnk">${esc(h.t)}</span></div>`).join(''));
+};
+
+/* single click handler — this is what makes every figure open its record */
+document.addEventListener('click',e=>{
+  const laf=e.target.closest('[data-la-fin]');
+  if(laf){ lookAheadFinance(laf.dataset.laFin); return; }
+  const d=e.target.closest('[data-dw]');
+  if(d&&d.dataset.dw&&DRAWERS[d.dataset.dw]){ DRAWERS[d.dataset.dw](); return; }
+  const t=e.target.closest('[data-task]'); if(t&&t.dataset.task){ task(t.dataset.task); return; }
+  const i=e.target.closest('[data-issue]'); if(i&&i.dataset.issue){ issue(i.dataset.issue); return; }
+  const b=e.target.closest('[data-bill]'); if(b&&b.dataset.bill){ bill(b.dataset.bill); return; }
+  const v=e.target.closest('[data-vendor]'); if(v&&v.dataset.vendor){ vendor(v.dataset.vendor); return; }
+  const dp=e.target.closest('[data-dpr]'); if(dp){ DRAWERS.approvals(); return; }
+  const bl=e.target.closest('[data-bills]'); if(bl){ DRAWERS.bills(); return; }
+  const r=e.target.closest('[data-rep]');
+  if(r&&r.dataset.rep){ showReport(r.dataset.rep); }
+});
+
+const h=(location.hash||'').replace('#','');
+if(VIEWS[h]) view=h;
+render();
+</script>
+</body>
+</html>
